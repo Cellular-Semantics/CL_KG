@@ -103,7 +103,7 @@ services:
       - obask_data:/data
 
   obask-dumps:
-    image: ghcr.io/obasktools/pipeline-dumps:latest
+    image: ghcr.io/obasktools/pipeline-dumps:test-neo4j2owl-2.0.1  # TEST: neo4j2owl 2.0.1 jar; revert to :latest after testing
     # container_name: dumps
     depends_on:
       pipeline-mapper:
