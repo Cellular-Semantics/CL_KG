@@ -143,7 +143,7 @@ dev = [
 requires-dist = [
     { name = "cellxgene-census" },
     { name = "pandas" },
-    { name = "pandasaurus-cxg", specifier = "==0.2.9" },
+    { name = "pandasaurus-cxg", specifier = "==0.3.0" },
     { name = "pyroaring" },
     { name = "pyyaml", specifier = "~=6.0.1" },
     { name = "rdflib" },
@@ -1438,21 +1438,21 @@ wheels = [
 
 [[package]]
 name = "pandasaurus-cxg"
-version = "0.2.9"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anndata" },
     { name = "cellxgene-census" },
     { name = "matplotlib" },
+    { name = "networkx" },
     { name = "oaklib" },
     { name = "pandas" },
     { name = "pandasaurus" },
-    { name = "pygraphviz" },
     { name = "rdflib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/14/c5/36df9f3a1567f694c0c5d69125cd1cdfbd7ff412f6d3f28f8a3026145f58/pandasaurus_cxg-0.2.9.tar.gz", hash = "sha256:ecba99b06fbfeee1bceed3d791a57832211470ecc05f90837610b922873ed7ea", size = 24663, upload-time = "2026-11-04T11:38:27.027Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/11/eb/ae4af729c7d03744f0c5d1aadb1f8047f441533e258e0e48270443a82dad/pandasaurus_cxg-0.3.0.tar.gz", hash = "sha256:4c3b35d2680be205468b053d06deaabfaa539657534c1eea5d56b7f8f2c16304", size = 36950, upload-time = "2026-12-12T20:34:37.899Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/11/8a/caa03bc1d7f216a8fb8e9d51e678d34215e4fddf4f7208087237f16da2e7/pandasaurus_cxg-0.2.9-py3-none-any.whl", hash = "sha256:f87e7c5b4a4215eb3303297a1e19368fc8e577bad9b78d7fb24aa12efcb9c2b3", size = 30397, upload-time = "2026-11-04T11:38:25.92Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/45/5a76c16e8e03d1dc8fe214ce0dd66afd63b730cc8c164e0b50188acdb107/pandasaurus_cxg-0.3.0-py3-none-any.whl", hash = "sha256:a1ae3d4e2ac4882147af875b0cc984b3aae7170cdb8d72393f1fece97a9b1cf8", size = 42330, upload-time = "2026-12-12T20:34:36.544Z" },
 ]
 
 [[package]]
@@ -1653,12 +1653,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/49/2e/ced460408999b33da
 wheels = [
     { url = "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl", hash = "sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9", size = 1250147, upload-time = "2026-08-17T08:02:44.912Z" },
 ]
-
-[[package]]
-name = "pygraphviz"
-version = "1.14"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/66/ca/823d5c74a73d6b8b08e1f5aea12468ef334f0732c65cbb18df2a7f285c87/pygraphviz-1.14.tar.gz", hash = "sha256:c10df02377f4e39b00ae17c862f4ee7e5767317f1c6b2dfd04cea6acc7fc2bea", size = 106003, upload-time = "2024-09-29T18:31:12.471Z" }
 
 [[package]]
 name = "pyjsg"
