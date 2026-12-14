@@ -1,0 +1,109 @@
+# CL_KG build runbook
+
+How to run the whole CL_KG pipeline in one go on a server (e.g. ada) and check the result.
+
+## Why tmux
+
+The steps are chained with `depends_on` conditions in `docker-compose.yml` (for example, dumps starts only when the mapper has *completed successfully*). Those conditions are enforced by the `docker compose` command itself, not by the Docker daemon. If that command dies, for instance because the SSH connection drops, the step that is running finishes but **the next step is never started**. This happens with `docker compose up -d` too.
+
+Running `docker compose` inside tmux keeps it alive after you disconnect, so the whole chain runs to the end.
+
+## Order of the steps
+
+```
+anndata2rdf → collectdata → updatetriplestore → pipeline-mapper → dumps ─┬→ obask-kb (Neo4j) → updateprod → make-kb-readonly
+                                                                          └→ updatesolr (needs solr)
+services: triplestore (8081), bitmap-query-service (8010), graph-query-service (8011),
+          obask-kb / Neo4j (7475 HTTP, 7688 Bolt), solr (8994), ontology-search (8008)
+```
+
+Rough timings (December 2026): anndata2rdf ~2 min when all graphs already exist, collectdata ~50 min, updatetriplestore ~20 min, mapper ~1 min, dumps ~35 min (estimate; ~3 h before pipeline-dumps 1.1.1, when neo4j2owl alone took ~2 h 40 min), updateprod ~5 min, updatesolr ~3 min.
+
+## Before a run
+
+```sh
+cd ~/CL_KG
+git pull                                  # keep local edits in mind: git status
+cd cl_kb_pipeline
+docker compose pull                       # fresh images for every step
+```
+
+### Starting from a clean state (optional)
+
+Old data in the volumes is **not** replaced, it is added to: Neo4j relationship properties accumulate values and Solr keeps documents that are no longer in the data. For a clean release, remove the containers and every volume **except** the bitmaps:
+
+```sh
+docker compose down                       # containers + network; volumes are kept
+docker volume rm cl_kb_pipeline_obask_data cl_kb_pipeline_obask_neo4j_data \
+                 cl_kb_pipeline_solr_data cl_kb_pipeline_triplestore_data
+```
+
+- Keep `cl_kb_pipeline_clkg_bitmap_data` and `config/collectdata/local_ontologies/`: they hold the anndata2rdf output (bitmaps and one OWL file per dataset). anndata2rdf skips every dataset whose graph already exists, so keeping them saves hours.
+- **Never use `docker compose down -v`**: it deletes all volumes, including the bitmaps.
+- Other projects on the same server have their own containers (`solr`, `obask-kb`, `triplestore` …). Only touch the ones whose names start with `cl_kb_pipeline-`.
+
+## Run it
+
+```sh
+tmux new -s clkg                          # or: tmux attach -t clkg, if it already exists
+cd ~/CL_KG/cl_kb_pipeline
+docker compose up -d 2>&1 | tee ~/clkg_run_$(date +%F).log
+```
+
+`docker compose up -d` waits for each step to finish before starting the next, and returns once the last step (`obask-make-kb-readonly`) has been started. It prints container states only; the step logs are read with `docker compose logs` (below).
+
+Then **detach** and log out whenever you like:
+
+- `Ctrl-b`, release both keys, then `d`. The session and the run continue.
+- If `Ctrl-b` does nothing (some terminals, e.g. the VS Code terminal, take it), run `tmux detach-client -s clkg` from another SSH session, or just close the terminal.
+- Do **not** press `Ctrl-c` in the session while it runs: that stops the pipeline.
+
+## Check on it (e.g. the next day)
+
+```sh
+ssh <you>@<server>
+tmux ls                                   # is the session still there?
+tmux attach -t clkg                       # back to the run (scroll: Ctrl-b [ , quit scroll: q)
+
+cd ~/CL_KG/cl_kb_pipeline
+docker compose ps -a                      # Up / Exited (0) / Exited (non-zero) per step
+docker compose logs -f --tail 50 obask-dumps        # follow one step
+docker compose logs obask-dumps 2>&1 | grep -E "sec$" | grep -v INFO   # neo4j2owl phase timings
+```
+
+neo4j2owl prints each phase name when the phase **starts**, with the time elapsed since the start of the run.
+
+The run is finished when `obask-make-kb-readonly` shows `Exited (0)`. Close the tmux session afterwards: `tmux kill-session -t clkg`.
+
+## Check the result
+
+1. **Every step exited with 0:**
+   ```sh
+   docker compose ps -a
+   ```
+2. **updateprod exits 0 even when some Neo4j transactions fail.** Look for failures:
+   ```sh
+   docker compose logs obask-updateprod 2>&1 | grep -E "ERROR|transaction\(s\) failed"
+   ```
+   Known: `relationship_depiction.csv` fails until OBASKTools/pipeline-dumps#17 is fixed.
+3. **Solr** has documents:
+   ```sh
+   curl -s "localhost:8994/solr/ontology/select?q=*:*&rows=0" | grep -o '"numFound":[0-9]*'
+   ```
+4. **Neo4j** (read-only after the run; user/password from `NEO4J_AUTH` in `docker-compose.yml`):
+   ```sh
+   curl -s -u neo4j:neo -H "Content-Type: application/json" localhost:7475/db/neo4j/tx/commit \
+     -d '{"statements":[{"statement":"MATCH (n) RETURN count(n)"},{"statement":"MATCH ()-[r]->() RETURN count(r)"}]}'
+   ```
+   Compare with the previous build. Reference (December 2026): ~281k nodes, ~1.41M relationships, Solr ~280k documents.
+
+## Re-running a single step
+
+To redo one step without starting the steps before it (e.g. dumps after a new pipeline-dumps release):
+
+```sh
+docker compose pull obask-dumps
+docker compose up -d --no-deps obask-dumps
+```
+
+`--no-deps` does not wait for or start anything else, so start later steps yourself, one at a time, once the previous one has exited with 0 (`docker compose ps -a`). Run this inside tmux as well if you chain several steps.
