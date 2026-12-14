@@ -1,6 +1,6 @@
 # CL_KG build runbook
 
-How to run the whole CL_KG pipeline in one go on a server (e.g. ada) and check the result.
+How to run the whole CL_KG pipeline in one go on a server and check the result.
 
 ## Why tmux
 
@@ -34,11 +34,13 @@ Old data in the volumes is **not** replaced, it is added to: Neo4j relationship 
 
 ```sh
 docker compose down                       # containers + network; volumes are kept
+docker rm -f cl_kb_pipeline-obask-kb-1    # only needed once, after a run made before this change (see below)
 docker volume rm cl_kb_pipeline_obask_data cl_kb_pipeline_obask_neo4j_data \
                  cl_kb_pipeline_solr_data cl_kb_pipeline_triplestore_data
 ```
 
 - Keep `cl_kb_pipeline_clkg_bitmap_data` and `config/collectdata/local_ontologies/`: they hold the anndata2rdf output (bitmaps and one OWL file per dataset). anndata2rdf skips every dataset whose graph already exists, so keeping them saves hours.
+- Builds made before the read-only step used compose (2026-12) left a read-only Neo4j container that `docker compose down` does not remove, so `docker volume rm` reports the Neo4j volume "in use". Remove that container with `docker rm -f cl_kb_pipeline-obask-kb-1` once; from then on `docker compose down` removes it.
 - **Never use `docker compose down -v`**: it deletes all volumes, including the bitmaps.
 - Other projects on the same server have their own containers (`solr`, `obask-kb`, `triplestore` …). Only touch the ones whose names start with `cl_kb_pipeline-`.
 
@@ -90,7 +92,7 @@ The run is finished when `obask-make-kb-readonly` shows `Exited (0)`. Close the 
    ```sh
    curl -s "localhost:8994/solr/ontology/select?q=*:*&rows=0" | grep -o '"numFound":[0-9]*'
    ```
-4. **Neo4j** (read-only after the run; user/password from `NEO4J_AUTH` in `docker-compose.yml`):
+4. **Neo4j** (read-only after the run: `obask-make-kb-readonly` recreates `obask-kb` with `KB_READ_ONLY=true`; any later `docker compose up` without it makes it writable again; user/password from `NEO4J_AUTH` in `docker-compose.yml`):
    ```sh
    curl -s -u neo4j:neo -H "Content-Type: application/json" localhost:7475/db/neo4j/tx/commit \
      -d '{"statements":[{"statement":"MATCH (n) RETURN count(n)"},{"statement":"MATCH ()-[r]->() RETURN count(r)"}]}'
