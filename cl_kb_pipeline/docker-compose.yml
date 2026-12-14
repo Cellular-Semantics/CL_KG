@@ -54,8 +54,9 @@ services:
     # container_name: obask-kb
     environment:
       - NEO4J_AUTH=neo4j/neo
-      - NEO4J_dbms_read__only=false
-      - NEO4J_dbms_databases_default__to__read__only=false
+      # make-kb-readonly recreates this service with KB_READ_ONLY=true at the end of a run
+      - NEO4J_dbms_read__only=${KB_READ_ONLY:-false}
+      - NEO4J_dbms_databases_default__to__read__only=${KB_READ_ONLY:-false}
       - NEO4J_dbms_memory_heap_maxSize=4G
       - NEO4J_dbms_memory_heap_initial__size=1G
     ports:
@@ -186,22 +187,16 @@ services:
     depends_on:
       obask-updateprod:
         condition: service_completed_successfully
+    # Recreate obask-kb through compose, so it keeps its settings and network and
+    # "docker compose down" removes it. The project folder is mounted at the same
+    # path so compose resolves it as on the host; run compose from this folder.
+    working_dir: ${PWD}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ${PWD}:${PWD}
     entrypoint: >
-      sh -c 'echo "[INFO] Restarting obask-kb in read-only mode..." && \
-        docker stop cl_kb_pipeline-obask-kb-1 && \
-        docker rm cl_kb_pipeline-obask-kb-1 && \
-        docker run -d --name cl_kb_pipeline-obask-kb-1 \
-          -p 7475:7474 -p 7688:7687 \
-          -v cl_kb_pipeline_obask_data:/input \
-          -v cl_kb_pipeline_obask_neo4j_data:/data \
-          -e NEO4J_AUTH=neo4j/neo \
-          -e NEO4J_dbms_read__only=true \
-          -e NEO4J_dbms_databases_default__to__read__only=true \
-          -e NEO4J_dbms_memory_heap_maxSize=4G \
-          -e NEO4J_dbms_memory_heap_initial__size=1G \
-          ghcr.io/obasktools/obask-kb:latest'
+      sh -c 'echo "[INFO] Restarting obask-kb in read-only mode..." &&
+        KB_READ_ONLY=true docker compose -p cl_kb_pipeline up -d --no-deps --force-recreate obask-kb'
 
 volumes:
   obask_data:
