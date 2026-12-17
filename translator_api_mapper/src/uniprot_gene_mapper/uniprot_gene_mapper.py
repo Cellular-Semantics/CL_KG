@@ -18,10 +18,26 @@ from utils.translator_utils import (
 
 logger = logging.getLogger(__name__)
 
+RDFS_SUBCLASS_OF = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
+OWL_RESTRICTION = "http://www.w3.org/2002/07/owl#Restriction"
+OWL_ON_PROPERTY = "http://www.w3.org/2002/07/owl#onProperty"
+OWL_SOME_VALUES_FROM = "http://www.w3.org/2002/07/owl#someValuesFrom"
+
 
 def build_gene_protein_triple(gene_curie: str, uniprot_curie: str) -> str:
-    """Return '<gene> RO:0003000 <protein> .' (gene produces protein) with safe IRIs."""
-    return f"{curie_iri(gene_curie)} {iri(RO_0003000)} {curie_iri(uniprot_curie)} ."
+    """Return 'gene SubClassOf (RO:0003000 some protein)' (gene produces protein) as SPARQL triples.
+
+    Genes and proteins are classes in the KG, so the link must be an existential restriction.
+    A plain '<gene> RO:0003000 <protein>' triple through an object property is read in OWL as an
+    assertion between individuals, which makes both classes NamedIndividuals too (CL_KG #92).
+    neo4j2owl turns the restriction into the same `produces` edge.
+    """
+    return (
+        f"{curie_iri(gene_curie)} {iri(RDFS_SUBCLASS_OF)} [ "
+        f"a {iri(OWL_RESTRICTION)} ; "
+        f"{iri(OWL_ON_PROPERTY)} {iri(RO_0003000)} ; "
+        f"{iri(OWL_SOME_VALUES_FROM)} {curie_iri(uniprot_curie)} ] ."
+    )
 
 
 def insert_triples_in_batch(triples: list[str]) -> BatchResult:
