@@ -16,7 +16,7 @@ dependencies = [
 [dependency-groups]
 # Test-only: not installed in the Docker image (uv sync --no-dev).
 dev = [
-    "httpx",  # required by fastapi.testclient
+    "httpx2",  # required by fastapi.testclient (starlette prefers httpx2 over httpx)
     "pytest",
 ]
 

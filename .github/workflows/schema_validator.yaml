@@ -17,7 +17,7 @@ jobs:
   yaml-schema-validation:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7.0.1
     - name: Set up uv and Python 3.10
       uses: astral-sh/setup-uv@v10.3.0
       with:
@@ -39,7 +39,6 @@ jobs:
     - name: Post comment validator comment
       if: always()
       env:
-        GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-      uses: NejcZdovc/comment-pr@v1.1.1
-      with:
-        file: "../../comment.md"
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md

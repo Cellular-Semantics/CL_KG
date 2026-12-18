@@ -60,7 +60,8 @@ jobs:
           python-version: ${{ matrix.python }}
           working-directory: ${{ matrix.module }}
           enable-cache: true
-          cache-dependency-glob: ${{ matrix.module }}/uv.lock
+          # relative to working-directory
+          cache-dependency-glob: uv.lock
       - name: Install (locked, incl. dev group)
         run: uv sync --frozen
       - name: pytest
@@ -77,6 +78,7 @@ jobs:
         working-directory: anndata2rdf
     env:
       UV_PYTHON_PREFERENCE: only-system  # use the image's Python, like the Dockerfile
+      UV_LINK_MODE: copy  # the uv cache and the checkout are on different filesystems here
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.0
@@ -84,7 +86,8 @@ jobs:
           version: ${{ env.UV_VERSION }}
           working-directory: anndata2rdf
           enable-cache: true
-          cache-dependency-glob: anndata2rdf/uv.lock
+          # relative to working-directory
+          cache-dependency-glob: uv.lock
       - name: Install (locked, incl. dev group)
         run: uv sync --frozen
       - name: pytest

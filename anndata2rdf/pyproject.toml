@@ -22,3 +22,14 @@ dev = ["pytest"]
 [tool.uv]
 # Scripts in src/ run directly (python src/process.py); not an installable package.
 package = false
+
+[tool.pytest.ini_options]
+filterwarnings = [
+    # rdflib 6 uses pyparsing's old camelCase API (we never call pyparsing directly).
+    # pandasaurus pins rdflib<7 (still in pandasaurus 1.0.0); rdflib 7 no longer warns.
+    "ignore::pyparsing.warnings.PyparsingDeprecationWarning",
+    # eutils (via pandasaurus) imports pkg_resources; see the setuptools<81 pin above.
+    "ignore:pkg_resources is deprecated:UserWarning:eutils",
+    # linkml (pandasaurus -> sssom) reads model_fields from an instance.
+    "ignore::pydantic.warnings.PydanticDeprecatedSince211:linkml",
+]
