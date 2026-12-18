@@ -99,3 +99,17 @@ def test_summary_log_level_reflects_failures(caplog, report, level):
     with caplog.at_level(logging.INFO, logger="test_summary"):
         report.log_summary(logger)
     assert caplog.records[0].levelno == level
+
+
+def test_step_report_times_phases_and_logs_them(caplog):
+    report = StepReport("demo")
+    with report.phase("query"):
+        pass
+    with report.phase("query"):
+        pass
+    report.seconds = 1.5
+    with caplog.at_level(logging.INFO):
+        report.log_summary(logging.getLogger("t"))
+    assert set(report.phases) == {"query"}
+    assert "in 1.5 s" in caplog.text
+    assert "query" in caplog.text

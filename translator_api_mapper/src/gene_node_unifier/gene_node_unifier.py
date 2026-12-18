@@ -78,7 +78,8 @@ def update_gene_nodes_batch(update_dict: dict[str, list[str]]) -> BatchResult:
 def gene_node_unifier() -> StepReport:
     report = StepReport("gene_node_unifier")
     try:
-        ensembl_terms = run_query(build_sparql_query(PREFIXES["ensembl"]))
+        with report.phase("query"):
+            ensembl_terms = run_query(build_sparql_query(PREFIXES["ensembl"]))
     except QUERY_ERRORS as e:
         report.fail(f"querying Ensembl gene nodes failed: {e}")
         return report
@@ -96,9 +97,10 @@ def gene_node_unifier() -> StepReport:
         # Ensembl ID as [0], which rewrites the node onto itself. Pinned by
         # tests/test_gene_node_unifier_selection.py.
         try:
-            batch_result = get_normalized_curies(
-                batch, source_field="equivalent_identifiers"
-            )
+            with report.phase("normalize"):
+                batch_result = get_normalized_curies(
+                    batch, source_field="equivalent_identifiers"
+                )
         except requests.exceptions.RequestException as e:
             report.fail(f"normalizing CURIEs {start}-{start + len(batch) - 1} failed: {e}")
             continue
@@ -109,7 +111,8 @@ def gene_node_unifier() -> StepReport:
     update_items = list(normalized_curie_dict.items())
     for batch_no, i in enumerate(range(0, len(update_items), update_batch_size), 1):
         batch_dict = dict(update_items[i : i + update_batch_size])
-        report.add_batch(batch_no, update_gene_nodes_batch(batch_dict))
+        with report.phase("update"):
+            report.add_batch(batch_no, update_gene_nodes_batch(batch_dict))
 
     logger.info("Gene node unification process completed.")
     return report

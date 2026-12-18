@@ -56,9 +56,10 @@ def insert_triples_in_batch(triples: list[str]) -> BatchResult:
 def uniprot_gene_mapper() -> StepReport:
     report = StepReport("uniprot_gene_mapper")
     try:
-        uniprot_terms = run_query(build_sparql_query(PREFIXES["uniprot"]))
-        ensembl_terms = run_query(build_sparql_query(PREFIXES["ensembl"]))
-        ncbigene_terms = run_query(build_sparql_query(PREFIXES["ncbigene"]))
+        with report.phase("query"):
+            uniprot_terms = run_query(build_sparql_query(PREFIXES["uniprot"]))
+            ensembl_terms = run_query(build_sparql_query(PREFIXES["ensembl"]))
+            ncbigene_terms = run_query(build_sparql_query(PREFIXES["ncbigene"]))
     except QUERY_ERRORS as e:
         report.fail(f"querying protein/gene nodes failed: {e}")
         return report
@@ -68,11 +69,12 @@ def uniprot_gene_mapper() -> StepReport:
 
     # Get mappings
     try:
-        normalized_curie_dict = get_normalized_curies(
-            uniprot_curie_list,
-            source_field="equivalent_identifiers",
-            filter_keywords=["NCBIGene", "ENSEMBL"],
-        )
+        with report.phase("normalize"):
+            normalized_curie_dict = get_normalized_curies(
+                uniprot_curie_list,
+                source_field="equivalent_identifiers",
+                filter_keywords=["NCBIGene", "ENSEMBL"],
+            )
     except requests.exceptions.RequestException as e:
         report.fail(f"normalizing UniProtKB CURIEs failed: {e}")
         return report
@@ -103,7 +105,8 @@ def uniprot_gene_mapper() -> StepReport:
                 # Insert in batches
                 if len(triples_batch) >= BATCH_SIZE:
                     batch_no += 1
-                    report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
+                    with report.phase("update"):
+                        report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
                     triples_batch = []
 
             elif gene_curie.startswith("ENSEMBL:"):
@@ -114,7 +117,8 @@ def uniprot_gene_mapper() -> StepReport:
     # Insert remaining triples (if any)
     if triples_batch:
         batch_no += 1
-        report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
+        with report.phase("update"):
+            report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
 
     logger.info(f"Out of {ensembl_count} ENSEMBL IDs, {ensembl_missing_count} are missing")
     logger.info(f"Out of {ncbigene_count} NCBIGene IDs, {ncbigene_missing_count} are missing")

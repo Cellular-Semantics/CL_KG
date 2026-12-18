@@ -1,5 +1,6 @@
 import logging
 import sys
+import time
 
 from gene_node_unifier.gene_node_unifier import gene_node_unifier
 from pr_uniprot_id_swapper.pr_uniprot_id_swapper import pr_uniprot_id_swapper
@@ -42,16 +43,21 @@ STEPS = (
 def main() -> None:
     configure_logging()
     reports = []
+    pipeline_start = time.perf_counter()
     for name, step in STEPS:
+        start = time.perf_counter()
         try:
-            reports.append(step())
+            report = step()
         except Exception as e:
             logger.exception(f"[{name}] crashed")
-            reports.append(StepReport(name, failures=[f"crashed: {e}"]))
+            report = StepReport(name, failures=[f"crashed: {e}"])
+        report.seconds = time.perf_counter() - start
+        reports.append(report)
 
     logger.info("=== Translator API mapper summary ===")
     for report in reports:
         report.log_summary(logger)
+    logger.info(f"Total: {time.perf_counter() - pipeline_start:.1f} s")
     if all(report.ok for report in reports):
         logger.info("All steps completed without failures.")
     else:

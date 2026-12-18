@@ -149,8 +149,9 @@ def update_triples_batch(pairs: list[tuple[str, str]]) -> BatchResult:
 def pr_uniprot_id_swapper() -> StepReport:
     report = StepReport("pr_uniprot_id_swapper")
     try:
-        first = extract_tuples(run_query(FIRST_QUERY), key_pr="mpr")
-        second = extract_tuples(run_query(SECOND_QUERY))
+        with report.phase("ubergraph"):
+            first = extract_tuples(run_query(FIRST_QUERY), key_pr="mpr")
+            second = extract_tuples(run_query(SECOND_QUERY))
     except QUERY_ERRORS as e:
         report.fail(f"querying Ubergraph for PR/UniProtKB pairs failed: {e}")
         return report
@@ -159,5 +160,6 @@ def pr_uniprot_id_swapper() -> StepReport:
     update_batch_size = 1000
     for batch_no, i in enumerate(range(0, len(all_tuples), update_batch_size), 1):
         batch_list = all_tuples[i : i + update_batch_size]
-        report.add_batch(batch_no, update_triples_batch(batch_list))
+        with report.phase("update"):
+            report.add_batch(batch_no, update_triples_batch(batch_list))
     return report
