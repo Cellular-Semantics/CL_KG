@@ -1,0 +1,211 @@
+{
+ "SELECT * WHERE { ?term rdfs:label ?label. ?term owl:deprecated ?depr_status. ?term IAO:0100001 ?new_term. ?new_term rdfs:label ?new_term_label VALUES ?term { CL:0000084 CL:0000097 CL:0000113 CL:0000115 CL:0000236 CL:0000653 CL:0000775 CL:0000786 CL:0000814 CL:0000875 CL:0000990 CL:0001058 CL:0002306 CL:0002319 CL:1000452 CL:1000597 CL:1000692 CL:1000695 CL:1000768 CL:1000849 CL:1001106 CL:1001107 CL:1001111 CL:1001318 CL:1001431 CL:1001432 } }# LIMIT": [],
+ "SELECT ?term ?label where { ?term rdf:type owl:Class. OPTIONAL {?term rdfs:label ?label.} VALUES ?term { CL:0000084 CL:0000097 CL:0000113 CL:0000115 CL:0000236 CL:0000653 CL:0000775 CL:0000786 CL:0000814 CL:0000875 CL:0000990 CL:0001058 CL:0002306 CL:0002319 CL:1000452 CL:1000597 CL:1000692 CL:1000695 CL:1000768 CL:1000849 CL:1001106 CL:1001107 CL:1001111 CL:1001318 CL:1001431 CL:1001432 } }# LIMIT": [
+  {
+   "label": "T cell",
+   "term": "CL:0000084"
+  },
+  {
+   "label": "mast cell",
+   "term": "CL:0000097"
+  },
+  {
+   "label": "mononuclear phagocyte",
+   "term": "CL:0000113"
+  },
+  {
+   "label": "endothelial cell",
+   "term": "CL:0000115"
+  },
+  {
+   "label": "B cell",
+   "term": "CL:0000236"
+  },
+  {
+   "label": "podocyte",
+   "term": "CL:0000653"
+  },
+  {
+   "label": "neutrophil",
+   "term": "CL:0000775"
+  },
+  {
+   "label": "plasma cell",
+   "term": "CL:0000786"
+  },
+  {
+   "label": "mature NK T cell",
+   "term": "CL:0000814"
+  },
+  {
+   "label": "non-classical monocyte",
+   "term": "CL:0000875"
+  },
+  {
+   "label": "conventional dendritic cell",
+   "term": "CL:0000990"
+  },
+  {
+   "label": "plasmacytoid dendritic cell, human",
+   "term": "CL:0001058"
+  },
+  {
+   "label": "epithelial cell of proximal tubule",
+   "term": "CL:0002306"
+  },
+  {
+   "label": "neural cell",
+   "term": "CL:0002319"
+  },
+  {
+   "label": "parietal epithelial cell",
+   "term": "CL:1000452"
+  },
+  {
+   "label": "papillary tips cell",
+   "term": "CL:1000597"
+  },
+  {
+   "label": "kidney interstitial fibroblast",
+   "term": "CL:1000692"
+  },
+  {
+   "label": "kidney interstitial alternatively activated macrophage",
+   "term": "CL:1000695"
+  },
+  {
+   "label": "kidney connecting tubule epithelial cell",
+   "term": "CL:1000768"
+  },
+  {
+   "label": "kidney distal convoluted tubule epithelial cell",
+   "term": "CL:1000849"
+  },
+  {
+   "label": "kidney loop of Henle thick ascending limb epithelial cell",
+   "term": "CL:1001106"
+  },
+  {
+   "label": "kidney loop of Henle thin ascending limb epithelial cell",
+   "term": "CL:1001107"
+  },
+  {
+   "label": "kidney loop of Henle thin descending limb epithelial cell",
+   "term": "CL:1001111"
+  },
+  {
+   "label": "renal interstitial pericyte",
+   "term": "CL:1001318"
+  },
+  {
+   "label": "kidney collecting duct principal cell",
+   "term": "CL:1001431"
+  },
+  {
+   "label": "kidney collecting duct intercalated cell",
+   "term": "CL:1001432"
+  }
+ ],
+ "SELECT ?title WHERE { ?ontology a owl:Ontology. ?ontology <http://purl.org/dc/elements/1.1/title> ?title }# LIMIT": [
+  {
+   "title": "Ontology for the Anatomy of the Insect SkeletoMuscular system"
+  },
+  {
+   "title": "Biological Spatial Ontology"
+  },
+  {
+   "title": "Cell Ontology"
+  },
+  {
+   "title": "Coleoptera Anatomy Ontology"
+  },
+  {
+   "title": "Evidence & Conclusion Ontology (ECO)"
+  },
+  {
+   "title": "Information Artifact Ontology (IAO)"
+  },
+  {
+   "title": "Environment Exposure Ontology"
+  },
+  {
+   "title": "The Environment Ontology"
+  },
+  {
+   "title": "Fission Yeast Phenotype Ontology (FYPO)"
+  },
+  {
+   "title": "Gene Ontology"
+  },
+  {
+   "title": "Human Phenotype Ontology"
+  },
+  {
+   "title": "Lepidoptera Anatomy Ontology"
+  },
+  {
+   "title": "Medical Action Ontology"
+  },
+  {
+   "title": "Mondo Disease Ontology"
+  },
+  {
+   "title": "The Mammalian Phenotype Ontology"
+  },
+  {
+   "title": "Ontology of Biological Attributes (OBA)"
+  },
+  {
+   "title": "PATO - the Phenotype And Trait Ontology"
+  },
+  {
+   "title": "Provisional Cell Ontology"
+  },
+  {
+   "title": "Population and Community Ontology"
+  },
+  {
+   "title": "Uber-anatomy ontology"
+  },
+  {
+   "title": "C. elegans Gross Anatomy Ontology"
+  },
+  {
+   "title": "C. elegans Development Ontology"
+  },
+  {
+   "title": "C elegans Phenotype Ontology"
+  },
+  {
+   "title": "Ascomycete Phenotype Ontology (APO)"
+  },
+  {
+   "title": "MHC Restriction Ontology"
+  },
+  {
+   "title": "Collembola Anatomy Ontology"
+  }
+ ],
+ "SELECT DISTINCT ?slim ?label ?comment WHERE { GRAPH ?ontology { ?ontology a owl:Ontology. ?ontology <http://purl.org/dc/elements/1.1/title> ?title. ?term oio:inSubset ?slim. ?slim rdfs:label ?label. ?slim rdfs:comment ?comment. FILTER(str(?title) = 'Cell Ontology') } }# LIMIT": [
+  {
+   "comment": "a subset of general classes related to blood and the immune system, primarily of hematopoietic origin",
+   "label": "blood_and_immune_upper_slim",
+   "slim": "cl#blood:and:immune:upper:slim"
+  },
+  {
+   "comment": "a subset of general classes related to specific cell types in the eye.",
+   "label": "eye_upper_slim",
+   "slim": "cl#eye:upper:slim"
+  },
+  {
+   "comment": "a subset of general classes of cell types in the cell ontology.",
+   "label": "general_cell_types_upper_slim",
+   "slim": "cl#general:cell:types:upper:slim"
+  },
+  {
+   "comment": "a subset of general classes related to specific cell types in the kidney",
+   "label": "kidney_upper_slim",
+   "slim": "cl#kidney:upper:slim"
+  }
+ ]
+}
