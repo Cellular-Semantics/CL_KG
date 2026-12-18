@@ -2,7 +2,7 @@
 name = "anndata2rdf"
 version = "0.1.0"
 description = "Builds RDF graphs and cluster bitmaps from curated CxG AnnData datasets"
-requires-python = ">=3.10,<3.11"  # matches the Dockerfile base image
+requires-python = ">=3.12,<3.13"  # matches the Dockerfile base image
 dependencies = [
     "pandasaurus-cxg==0.3.0",
     "cellxgene-census",
@@ -11,7 +11,6 @@ dependencies = [
     "PyYAML~=6.0.1",
     "rdflib",     # imported directly by bitmap_builder
     "requests",   # imported directly by csv_parser / pull_anndata
-    "setuptools<81",  # a dependency (eutils) still imports pkg_resources
     "tqdm",
 ]
 
@@ -20,6 +19,10 @@ dependencies = [
 dev = ["pytest"]
 
 [tool.uv]
+# pandasaurus (even 1.0.0) caps oaklib <0.7, but oaklib 0.6 imports eutils, which needs
+# pkg_resources and so setuptools <81 (CL_KG #145). oaklib 0.7 drops eutils; the
+# end-to-end test (tests/test_end_to_end.py) checks pandasaurus still works with it.
+override-dependencies = ["oaklib>=0.7"]
 # Scripts in src/ run directly (python src/process.py); not an installable package.
 package = false
 
@@ -28,8 +31,8 @@ filterwarnings = [
     # rdflib 6 uses pyparsing's old camelCase API (we never call pyparsing directly).
     # pandasaurus pins rdflib<7 (still in pandasaurus 1.0.0); rdflib 7 no longer warns.
     "ignore::pyparsing.warnings.PyparsingDeprecationWarning",
-    # eutils (via pandasaurus) imports pkg_resources; see the setuptools<81 pin above.
-    "ignore:pkg_resources is deprecated:UserWarning:eutils",
     # linkml (pandasaurus -> sssom) reads model_fields from an instance.
     "ignore::pydantic.warnings.PydanticDeprecatedSince211:linkml",
+    # oaklib 0.7 still uses py-horned-owl's old class name.
+    "ignore:PyIndexedOntology was renamed:DeprecationWarning:oaklib",
 ]

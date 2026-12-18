@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Every dependency in uv.lock installs from a wheel (or is pure Python), so the
 # slim base needs no compiler or system packages.
-FROM python:3.10-slim
+FROM python:3.12-slim
 
 SHELL ["/bin/bash", "-c"]
 
