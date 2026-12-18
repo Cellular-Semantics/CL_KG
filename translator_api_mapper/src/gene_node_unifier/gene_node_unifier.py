@@ -1,14 +1,12 @@
 import logging
 
-import requests
-
 from utils.reporting import BatchResult, StepReport
 from utils.sparql_terms import OIO_HAS_DBXREF, InvalidTermError, curie_iri, literal
 from utils.translator_utils import (
     PREFIXES,
     QUERY_ERRORS,
     build_sparql_query,
-    get_normalized_curies,
+    normalize_in_batches,
     post_sparql_update,
     run_query,
     uri_to_curie,
@@ -168,26 +166,20 @@ def gene_node_unifier() -> StepReport:
         return report
     ensembl_curie_list = uri_to_curie(ensembl_terms)
 
-    # Process the curies in batches to avoid API limitations
-    normalized_curie_dict = {}
-    batch_size = 20000
-    for start in range(0, len(ensembl_curie_list), batch_size):
-        batch = ensembl_curie_list[start : start + batch_size]
-        # Node Normalization lists equivalent_identifiers with the preferred ID first;
-        # for genes that is the NCBIGene ID when a mapping exists, so [0] becomes the
-        # primary node and every other equivalent ID (ENSEMBL, HGNC, OMIM, UMLS, ...)
-        # is kept as a hasDbXref literal. Genes with no NCBIGene mapping get their own
-        # Ensembl ID as [0] and only gain the xrefs. Pinned by
-        # tests/test_gene_node_unifier_selection.py.
-        try:
-            with report.phase("normalize"):
-                batch_result = get_normalized_curies(
-                    batch, source_field="equivalent_identifiers"
-                )
-        except requests.exceptions.RequestException as e:
-            report.fail(f"normalizing CURIEs {start}-{start + len(batch) - 1} failed: {e}")
-            continue
-        normalized_curie_dict.update(batch_result)
+    # Node Normalization lists equivalent_identifiers with the preferred ID first;
+    # for genes that is the NCBIGene ID when a mapping exists, so [0] becomes the
+    # primary node and every other equivalent ID (ENSEMBL, HGNC, OMIM, UMLS, ...)
+    # is kept as a hasDbXref literal. Genes with no NCBIGene mapping get their own
+    # Ensembl ID as [0] and only gain the xrefs. Pinned by
+    # tests/test_gene_node_unifier_selection.py.
+    with report.phase("normalize"):
+        normalized_curie_dict = normalize_in_batches(
+            ensembl_curie_list,
+            batch_size=20000,
+            report=report,
+            label="Ensembl",
+            source_field="equivalent_identifiers",
+        )
 
     # Batch the SPARQL updates into groups and send them together
     update_batch_size = 1000

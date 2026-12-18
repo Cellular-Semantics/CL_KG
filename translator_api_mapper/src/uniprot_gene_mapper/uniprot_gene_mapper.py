@@ -1,7 +1,5 @@
 import logging
 
-import requests
-
 from utils.reporting import BatchResult, StepReport
 from utils.sparql_terms import InvalidTermError, curie_iri, iri
 from utils.translator_utils import (
@@ -9,7 +7,7 @@ from utils.translator_utils import (
     PREFIXES,
     QUERY_ERRORS,
     RO_0003000,
-    get_normalized_curies,
+    normalize_in_batches,
     post_sparql_update,
     run_prefixed_subjects,
     uri_to_curie,
@@ -68,17 +66,16 @@ def uniprot_gene_mapper() -> StepReport:
         uri_to_curie(terms[PREFIXES["ensembl"]]) + uri_to_curie(terms[PREFIXES["ncbigene"]])
     )
 
-    # Get mappings
-    try:
-        with report.phase("normalize"):
-            normalized_curie_dict = get_normalized_curies(
-                uniprot_curie_list,
-                source_field="equivalent_identifiers",
-                filter_keywords=["NCBIGene", "ENSEMBL"],
-            )
-    except requests.exceptions.RequestException as e:
-        report.fail(f"normalizing UniProtKB CURIEs failed: {e}")
-        return report
+    # Get mappings; a failed batch is reported and the other batches are still linked.
+    with report.phase("normalize"):
+        normalized_curie_dict = normalize_in_batches(
+            uniprot_curie_list,
+            batch_size=10000,
+            report=report,
+            label="UniProtKB",
+            source_field="equivalent_identifiers",
+            filter_keywords=["NCBIGene", "ENSEMBL"],
+        )
 
     triples_batch = []
     batch_no = 0

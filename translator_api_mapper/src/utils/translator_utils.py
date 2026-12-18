@@ -1,11 +1,22 @@
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
+from typing import TYPE_CHECKING
 
 import requests
 from SPARQLWrapper import JSON, SPARQLWrapper
 from SPARQLWrapper.SPARQLExceptions import SPARQLWrapperException
 
+if TYPE_CHECKING:
+    from utils.reporting import StepReport
+
 logger = logging.getLogger(__name__)
+
+# One connection pool for the triplestore and Node Normalization.
+SESSION = requests.Session()
+# Concurrent Node Normalization requests: enough to overlap round-trips,
+# few enough to stay polite to a shared public service.
+NORMALIZATION_WORKERS = 3
 
 # The http/https mix is intentional: these IRIs must match the KG export mapping in
 # cl_kb_pipeline/config/dumps/neo4j2owl-config.yaml (NCBIGene, ensembl, UniProtKB).
@@ -84,7 +95,7 @@ def post_sparql_update(update: str) -> str | None:
     Returns None on success, otherwise a short error description.
     """
     try:
-        response = requests.post(
+        response = SESSION.post(
             f"{ENDPOINT_URL}/statements",
             data=update,
             headers={"Content-Type": "application/sparql-update"},
@@ -136,7 +147,7 @@ def get_normalized_curies(
       that contain *any* of the filter_keywords (or all identifiers if no keywords given).
     """
     normalized_curies: dict[str, list[str]] = {}
-    response = requests.post(
+    response = SESSION.post(
         NODE_NORMALIZATION_URL, json={"curies": curie_list}, timeout=REQUEST_TIMEOUT
     )
     response.raise_for_status()
@@ -167,3 +178,35 @@ def get_normalized_curies(
                     normalized_curies.setdefault(curie, []).append(ident)
 
     return normalized_curies
+
+
+def normalize_in_batches(
+    curie_list: list[str],
+    batch_size: int,
+    report: "StepReport",
+    label: str,
+    **kwargs,
+) -> dict[str, list[str]]:
+    """Run get_normalized_curies over batches of curie_list, a few at a time.
+
+    A failed batch is recorded on the report and the others are kept. Results are
+    merged in input order, as a sequential loop would.
+    """
+    batches = [
+        (start, curie_list[start : start + batch_size])
+        for start in range(0, len(curie_list), batch_size)
+    ]
+    normalized: dict[str, list[str]] = {}
+    with ThreadPoolExecutor(max_workers=NORMALIZATION_WORKERS) as pool:
+        futures = [
+            (start, batch, pool.submit(get_normalized_curies, batch, **kwargs))
+            for start, batch in batches
+        ]
+        for start, batch, future in futures:
+            try:
+                normalized.update(future.result())
+            except requests.exceptions.RequestException as e:
+                report.fail(
+                    f"normalizing {label} CURIEs {start}-{start + len(batch) - 1} failed: {e}"
+                )
+    return normalized

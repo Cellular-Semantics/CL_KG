@@ -5,10 +5,10 @@ equivalent identifier is the primary node and all others become hasDbXref
 literals. Response shapes mirror the live API as of 2026-11.
 """
 import pytest
-import requests
 from rdflib import Graph, Literal, URIRef
 
 from gene_node_unifier import gene_node_unifier as gnu
+from utils import translator_utils
 from utils.translator_utils import get_normalized_curies
 
 HAS_DBXREF = URIRef("http://www.geneontology.org/formats/oboInOwl#hasDbXref")
@@ -40,7 +40,7 @@ def _normalization_response(curie, identifiers):
 def normalize(monkeypatch):
     def _normalize(curie, identifiers):
         monkeypatch.setattr(
-            requests, "post", lambda *a, **k: _normalization_response(curie, identifiers)
+            translator_utils.SESSION, "post", lambda *a, **k: _normalization_response(curie, identifiers)
         )
         return get_normalized_curies([curie], source_field="equivalent_identifiers")
 

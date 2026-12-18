@@ -1,10 +1,10 @@
 import pytest
-import requests
 from rdflib.plugins.sparql.parser import parseUpdate
 
 from gene_node_unifier import gene_node_unifier as gnu
 from pr_uniprot_id_swapper import pr_uniprot_id_swapper as prs
 from uniprot_gene_mapper import uniprot_gene_mapper as ugm
+from utils import translator_utils
 from utils.sparql_terms import InvalidTermError
 
 
@@ -22,7 +22,7 @@ def sent(monkeypatch):
         bodies.append(data)
         return _Response()
 
-    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(translator_utils.SESSION, "post", fake_post)
     return bodies
 
 

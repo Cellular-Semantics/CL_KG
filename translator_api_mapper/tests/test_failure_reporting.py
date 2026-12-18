@@ -18,7 +18,7 @@ class _Response:
 
 
 def test_post_sparql_update_reports_rejection(monkeypatch):
-    monkeypatch.setattr(requests, "post", lambda *a, **k: _Response(400, "MALFORMED QUERY"))
+    monkeypatch.setattr(translator_utils.SESSION, "post", lambda *a, **k: _Response(400, "MALFORMED QUERY"))
     assert translator_utils.post_sparql_update("INSERT DATA {}") == "HTTP 400: MALFORMED QUERY"
 
 
@@ -26,7 +26,7 @@ def test_post_sparql_update_reports_timeout(monkeypatch):
     def timeout(*args, **kwargs):
         raise requests.exceptions.ReadTimeout("read timed out")
 
-    monkeypatch.setattr(requests, "post", timeout)
+    monkeypatch.setattr(translator_utils.SESSION, "post", timeout)
     assert "read timed out" in translator_utils.post_sparql_update("INSERT DATA {}")
 
 
@@ -37,14 +37,14 @@ def test_post_sparql_update_sends_timeout(monkeypatch):
         seen.update(kwargs)
         return _Response()
 
-    monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(translator_utils.SESSION, "post", fake_post)
     assert translator_utils.post_sparql_update("INSERT DATA {}") is None
     assert seen["timeout"] == translator_utils.REQUEST_TIMEOUT
 
 
 def test_failed_batch_is_reported_and_later_batches_still_run(monkeypatch):
     statuses = iter([500, 204])
-    monkeypatch.setattr(requests, "post", lambda *a, **k: _Response(next(statuses), "boom"))
+    monkeypatch.setattr(translator_utils.SESSION, "post", lambda *a, **k: _Response(next(statuses), "boom"))
     monkeypatch.setattr(
         prs, "run_query", lambda q: [{"pr": {"value": f"http://purl.obolibrary.org/obo/PR_{i}"},
                                       "mpr": {"value": f"http://purl.obolibrary.org/obo/PR_{i}"},
@@ -69,18 +69,37 @@ def test_query_failure_is_reported_not_raised(monkeypatch):
 
 
 def test_normalization_failure_is_reported_not_raised(monkeypatch):
-    monkeypatch.setattr(translator_utils, "run_query", lambda q: [])
+    monkeypatch.setattr(
+        translator_utils, "run_query", lambda q: ["https://identifiers.org/uniprot/P04637"]
+    )
 
     def broken(*args, **kwargs):
         raise requests.exceptions.HTTPError("503 Service Unavailable")
 
-    monkeypatch.setattr(ugm, "get_normalized_curies", broken)
+    monkeypatch.setattr(translator_utils, "get_normalized_curies", broken)
     report = ugm.uniprot_gene_mapper()
-    assert report.failures == ["normalizing UniProtKB CURIEs failed: 503 Service Unavailable"]
+    assert report.failures == [
+        "normalizing UniProtKB CURIEs 0-0 failed: 503 Service Unavailable"
+    ]
+
+
+def test_failed_normalization_batch_does_not_drop_the_others(monkeypatch):
+    curies = [f"UniProtKB:P{i}" for i in range(5)]
+
+    def flaky(batch, **kwargs):
+        if batch[0] == "UniProtKB:P2":
+            raise requests.exceptions.ConnectionError("reset")
+        return {c: ["NCBIGene:1"] for c in batch}
+
+    monkeypatch.setattr(translator_utils, "get_normalized_curies", flaky)
+    report = StepReport("demo")
+    result = translator_utils.normalize_in_batches(curies, 2, report, "UniProtKB")
+    assert list(result) == ["UniProtKB:P0", "UniProtKB:P1", "UniProtKB:P4"]
+    assert report.failures == ["normalizing UniProtKB CURIEs 2-3 failed: reset"]
 
 
 def test_skipped_items_are_counted(monkeypatch):
-    monkeypatch.setattr(requests, "post", lambda *a, **k: _Response())
+    monkeypatch.setattr(translator_utils.SESSION, "post", lambda *a, **k: _Response())
     result = gnu.update_gene_nodes_batch(
         {"ENSEMBL:ENSG00000141510": ["NCBIGene:7157"], "ENSEMBL:ENSG1": ["UMLS:C1"]}
     )

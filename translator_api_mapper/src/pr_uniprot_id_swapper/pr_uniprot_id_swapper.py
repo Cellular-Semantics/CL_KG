@@ -1,4 +1,5 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
 
 from SPARQLWrapper import JSON, SPARQLWrapper
 
@@ -191,9 +192,11 @@ def update_triples_batch(pairs: list[tuple[str, str]]) -> BatchResult:
 def pr_uniprot_id_swapper() -> StepReport:
     report = StepReport("pr_uniprot_id_swapper")
     try:
-        with report.phase("ubergraph"):
-            first = extract_tuples(run_query(FIRST_QUERY), key_pr="mpr")
-            second = extract_tuples(run_query(SECOND_QUERY))
+        with report.phase("ubergraph"), ThreadPoolExecutor(max_workers=2) as pool:
+            first_future = pool.submit(run_query, FIRST_QUERY)
+            second_future = pool.submit(run_query, SECOND_QUERY)
+            first = extract_tuples(first_future.result(), key_pr="mpr")
+            second = extract_tuples(second_future.result())
     except QUERY_ERRORS as e:
         report.fail(f"querying Ubergraph for PR/UniProtKB pairs failed: {e}")
         return report

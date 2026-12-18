@@ -1,7 +1,5 @@
 import logging
 
-import requests
-
 from uniprot_gene_mapper import uniprot_gene_mapper as ugm
 from utils import translator_utils
 
@@ -26,9 +24,9 @@ def _run(monkeypatch, caplog, gene_ids):
         "run_query",
         lambda q: [uri for k, uris in STORE.items() if f'"{k}"' in q for uri in uris],
     )
-    monkeypatch.setattr(ugm, "get_normalized_curies", lambda *a, **k: {"UniProtKB:P04637": gene_ids})
+    monkeypatch.setattr(translator_utils, "get_normalized_curies", lambda *a, **k: {"UniProtKB:P04637": gene_ids})
     sent = []
-    monkeypatch.setattr(requests, "post", lambda url, data=None, **k: (sent.append(data), _Response())[1])
+    monkeypatch.setattr(translator_utils.SESSION, "post", lambda url, data=None, **k: (sent.append(data), _Response())[1])
     with caplog.at_level(logging.INFO, logger=ugm.logger.name):
         report = ugm.uniprot_gene_mapper()
     return report, sent, caplog.text
