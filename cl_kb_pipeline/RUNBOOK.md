@@ -17,7 +17,7 @@ services: triplestore (8081), bitmap-query-service (8010), graph-query-service (
           obask-kb / Neo4j (7475 HTTP, 7688 Bolt), solr (8994), ontology-search (8008)
 ```
 
-Rough timings (December 2026): anndata2rdf ~2 min when all graphs already exist, collectdata ~50 min, updatetriplestore ~20 min, mapper ~1 min, dumps ~35 min (estimate; ~3 h before pipeline-dumps 1.1.1, when neo4j2owl alone took ~2 h 40 min), updateprod ~5 min, updatesolr ~3 min.
+Timings of a clean run on vm115 (2026-12-18, release 1.4.2), about 1 h 30 min in all: anndata2rdf ~2–5 min when (nearly) all graphs already exist, collectdata ~5 min, updatetriplestore ~2 min, mapper ~30 s, dumps ~31 min (~3 h before pipeline-dumps 1.1.1, when neo4j2owl alone took ~2 h 40 min), updateprod ~4 min, updatesolr ~3 min.
 
 ## Before a run
 
@@ -97,7 +97,13 @@ The run is finished when `obask-make-kb-readonly` shows `Exited (0)`. Close the 
    curl -s -u neo4j:neo -H "Content-Type: application/json" localhost:7475/db/neo4j/tx/commit \
      -d '{"statements":[{"statement":"MATCH (n) RETURN count(n)"},{"statement":"MATCH ()-[r]->() RETURN count(r)"}]}'
    ```
-   Compare with the previous build. Reference (December 2026): ~281k nodes, ~1.41M relationships, Solr ~280k documents.
+   Compare with the previous build. Reference (clean run, 2026-12-18, release 1.4.2): ~281k nodes, ~1.36M relationships, Solr ~281k documents.
+
+   Builds before release 1.4.1 had ~1.41M relationships. The difference is on protein and gene nodes:
+   - Genes and proteins are no longer also typed as individuals (CL_KG #92), which removed ~37k `INSTANCEOF` edges.
+   - Each protein now has one `SUBCLASSOF` edge (to `Homo sapiens protein` or `Mus musculus protein`). Older builds had two to `protein`, left over from runs that did not start clean.
+
+   Protein nodes (~30k) and gene→protein `produces` edges (~11k) are unchanged.
 
 ## Re-running a single step
 
