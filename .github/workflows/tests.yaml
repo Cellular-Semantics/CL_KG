@@ -6,12 +6,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Called by docker-publish.yml so release images are only pushed if tests pass.
+  workflow_call:
 
 permissions:
   contents: read
 
+# When called from another workflow, github.workflow is the caller's name, so
+# a release run never shares (and cancels) a group with a push/PR run.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
