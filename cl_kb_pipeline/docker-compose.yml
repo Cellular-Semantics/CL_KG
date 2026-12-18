@@ -194,8 +194,11 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${PWD}:${PWD}
+    # Wait for updateprod's indexes: Neo4j can't rebuild them read-only.
     entrypoint: >
-      sh -c 'echo "[INFO] Restarting obask-kb in read-only mode..." &&
+      sh -c 'echo "[INFO] Waiting for Neo4j indexes to come online..." &&
+        docker compose -p cl_kb_pipeline exec -T obask-kb cypher-shell -u neo4j -p neo "CALL db.awaitIndexes(3600)" &&
+        echo "[INFO] Restarting obask-kb in read-only mode..." &&
         KB_READ_ONLY=true docker compose -p cl_kb_pipeline up -d --no-deps --force-recreate obask-kb'
 
 volumes:
