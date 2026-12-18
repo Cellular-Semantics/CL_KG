@@ -1,7 +1,5 @@
 import logging
 
-import requests
-
 from utils.reporting import BatchResult, StepReport
 from utils.sparql_terms import InvalidTermError, curie_iri, iri
 from utils.translator_utils import (
@@ -9,10 +7,9 @@ from utils.translator_utils import (
     PREFIXES,
     QUERY_ERRORS,
     RO_0003000,
-    build_sparql_query,
-    get_normalized_curies,
+    normalize_in_batches,
     post_sparql_update,
-    run_query,
+    run_prefixed_subjects,
     uri_to_curie,
 )
 
@@ -56,26 +53,29 @@ def insert_triples_in_batch(triples: list[str]) -> BatchResult:
 def uniprot_gene_mapper() -> StepReport:
     report = StepReport("uniprot_gene_mapper")
     try:
-        uniprot_terms = run_query(build_sparql_query(PREFIXES["uniprot"]))
-        ensembl_terms = run_query(build_sparql_query(PREFIXES["ensembl"]))
-        ncbigene_terms = run_query(build_sparql_query(PREFIXES["ncbigene"]))
+        with report.phase("query"):
+            terms = run_prefixed_subjects(
+                [PREFIXES["uniprot"], PREFIXES["ensembl"], PREFIXES["ncbigene"]]
+            )
     except QUERY_ERRORS as e:
         report.fail(f"querying protein/gene nodes failed: {e}")
         return report
-    uniprot_curie_list = uri_to_curie(uniprot_terms)
+    uniprot_curie_list = uri_to_curie(terms[PREFIXES["uniprot"]])
     # A set: membership is checked for every gene ID of every protein.
-    known_gene_curies = set(uri_to_curie(ensembl_terms) + uri_to_curie(ncbigene_terms))
+    known_gene_curies = set(
+        uri_to_curie(terms[PREFIXES["ensembl"]]) + uri_to_curie(terms[PREFIXES["ncbigene"]])
+    )
 
-    # Get mappings
-    try:
-        normalized_curie_dict = get_normalized_curies(
+    # Get mappings; a failed batch is reported and the other batches are still linked.
+    with report.phase("normalize"):
+        normalized_curie_dict = normalize_in_batches(
             uniprot_curie_list,
+            batch_size=10000,
+            report=report,
+            label="UniProtKB",
             source_field="equivalent_identifiers",
             filter_keywords=["NCBIGene", "ENSEMBL"],
         )
-    except requests.exceptions.RequestException as e:
-        report.fail(f"normalizing UniProtKB CURIEs failed: {e}")
-        return report
 
     triples_batch = []
     batch_no = 0
@@ -103,7 +103,8 @@ def uniprot_gene_mapper() -> StepReport:
                 # Insert in batches
                 if len(triples_batch) >= BATCH_SIZE:
                     batch_no += 1
-                    report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
+                    with report.phase("update"):
+                        report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
                     triples_batch = []
 
             elif gene_curie.startswith("ENSEMBL:"):
@@ -114,7 +115,8 @@ def uniprot_gene_mapper() -> StepReport:
     # Insert remaining triples (if any)
     if triples_batch:
         batch_no += 1
-        report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
+        with report.phase("update"):
+            report.add_batch(batch_no, insert_triples_in_batch(triples_batch))
 
     logger.info(f"Out of {ensembl_count} ENSEMBL IDs, {ensembl_missing_count} are missing")
     logger.info(f"Out of {ncbigene_count} NCBIGene IDs, {ncbigene_missing_count} are missing")

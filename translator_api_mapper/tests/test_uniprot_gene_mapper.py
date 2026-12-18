@@ -1,8 +1,7 @@
 import logging
 
-import requests
-
 from uniprot_gene_mapper import uniprot_gene_mapper as ugm
+from utils import translator_utils
 
 STORE = {
     "https://identifiers.org/uniprot/": ["https://identifiers.org/uniprot/P04637"],
@@ -19,12 +18,15 @@ class _Response:
 
 
 def _run(monkeypatch, caplog, gene_ids):
+    # One query for all namespaces; the mapper splits the results by namespace.
     monkeypatch.setattr(
-        ugm, "run_query", lambda q: next(v for k, v in STORE.items() if f'"{k}"' in q)
+        translator_utils,
+        "run_query",
+        lambda q: [uri for k, uris in STORE.items() if f'"{k}"' in q for uri in uris],
     )
-    monkeypatch.setattr(ugm, "get_normalized_curies", lambda *a, **k: {"UniProtKB:P04637": gene_ids})
+    monkeypatch.setattr(translator_utils, "get_normalized_curies", lambda *a, **k: {"UniProtKB:P04637": gene_ids})
     sent = []
-    monkeypatch.setattr(requests, "post", lambda url, data=None, **k: (sent.append(data), _Response())[1])
+    monkeypatch.setattr(translator_utils.SESSION, "post", lambda url, data=None, **k: (sent.append(data), _Response())[1])
     with caplog.at_level(logging.INFO, logger=ugm.logger.name):
         report = ugm.uniprot_gene_mapper()
     return report, sent, caplog.text
@@ -49,3 +51,16 @@ def test_missing_counts_include_mouse_ensembl_ids(monkeypatch, caplog):
     )
     assert "Out of 2 ENSEMBL IDs, 1 are missing" in log
     assert "Out of 1 NCBIGene IDs, 1 are missing" in log
+
+
+def test_node_query_matches_namespace_prefixes_only():
+    query = translator_utils.build_sparql_query("http://a/", "http://b/")
+    assert 'STRSTARTS(STR(?s), "http://a/") || STRSTARTS(STR(?s), "http://b/")' in query
+    assert "contains" not in query
+
+
+def test_prefixed_subjects_are_split_by_namespace(monkeypatch):
+    uris = [u for v in STORE.values() for u in v]
+    monkeypatch.setattr(translator_utils, "run_query", lambda q: uris)
+    grouped = translator_utils.run_prefixed_subjects(list(STORE))
+    assert grouped == STORE

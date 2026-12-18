@@ -5,10 +5,10 @@ equivalent identifier is the primary node and all others become hasDbXref
 literals. Response shapes mirror the live API as of 2026-11.
 """
 import pytest
-import requests
 from rdflib import Graph, Literal, URIRef
 
 from gene_node_unifier import gene_node_unifier as gnu
+from utils import translator_utils
 from utils.translator_utils import get_normalized_curies
 
 HAS_DBXREF = URIRef("http://www.geneontology.org/formats/oboInOwl#hasDbXref")
@@ -40,7 +40,7 @@ def _normalization_response(curie, identifiers):
 def normalize(monkeypatch):
     def _normalize(curie, identifiers):
         monkeypatch.setattr(
-            requests, "post", lambda *a, **k: _normalization_response(curie, identifiers)
+            translator_utils.SESSION, "post", lambda *a, **k: _normalization_response(curie, identifiers)
         )
         return get_normalized_curies([curie], source_field="equivalent_identifiers")
 
@@ -48,12 +48,22 @@ def normalize(monkeypatch):
 
 
 def _apply(curie, targets):
-    """Apply the unify update to a graph holding one Ensembl gene node."""
+    """Apply the batch update to a graph holding one Ensembl gene node.
+
+    Also checks it gives the same graph as the original per-item statement.
+    """
     gene = URIRef(ENSEMBL_IRI + curie.split(":", 1)[1])
-    graph = Graph()
-    graph.add((gene, URIRef("http://www.w3.org/2000/01/rdf-schema#label"), Literal("gene")))
-    graph.update(gnu.build_gene_unify_statement(curie, targets))
-    return graph
+    graphs = []
+    for update in (
+        gnu.build_gene_unify_statement(curie, targets),
+        gnu.build_gene_unify_update({curie: targets})[0],
+    ):
+        graph = Graph()
+        graph.add((gene, URIRef("http://www.w3.org/2000/01/rdf-schema#label"), Literal("gene")))
+        graph.update(update)
+        graphs.append(graph)
+    assert set(graphs[0]) == set(graphs[1])
+    return graphs[1]
 
 
 def test_ncbigene_first_becomes_primary_and_other_ids_become_xrefs(normalize):

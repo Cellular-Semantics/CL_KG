@@ -1,4 +1,5 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
 
 from SPARQLWrapper import JSON, SPARQLWrapper
 
@@ -118,39 +119,84 @@ WHERE {{
 }}"""
 
 
+def values_block(variables: str, rows: list[tuple[str, ...]]) -> str:
+    """Render a SPARQL VALUES clause from already-serialized terms."""
+    body = "\n        ".join("(" + " ".join(row) + ")" for row in rows)
+    return f"VALUES ({variables}) {{\n        {body}\n    }}"
+
+
+def build_swap_update(pairs: list[tuple[str, str]]) -> tuple[str | None, int, int]:
+    """
+    Build one set-based SPARQL update that renames PR nodes to their UniProtKB IRIs and
+    rewrites the matching xref, giving the same graph as running generate_rename_query and
+    generate_xref_update_query for each pair in order.
+
+    Sequentially, a PR node's triples move to the first UniProtKB IRI it is paired with and
+    later renames of the same node find nothing, so only the first pair per PR node renames.
+
+    Returns (update or None, pairs in the update, pairs skipped as invalid).
+    """
+    rename_rows: list[tuple[str, str]] = []
+    xref_rows: list[tuple[str, str, str]] = []
+    renamed: set[str] = set()
+    items = skipped = 0
+    for pr_iri, xref_curie in pairs:
+        try:
+            pr = iri(pr_iri)
+            uniprot = curie_iri(xref_curie)
+            old_xref = literal(xref_curie)
+            new_xref = literal(f"PR:{pr_iri.rsplit('_', 1)[-1]}")
+        except InvalidTermError as e:
+            logger.warning(f"Skipping {pr_iri} -> {xref_curie}: {e}")
+            skipped += 1
+            continue
+        items += 1
+        if pr not in renamed:
+            renamed.add(pr)
+            rename_rows.append((pr, uniprot))
+        xref_rows.append((uniprot, old_xref, new_xref))
+    if not items:
+        return None, 0, skipped
+
+    update = f"""DELETE {{ ?pr ?p ?o }}
+INSERT {{ ?uniprot ?p ?o }}
+WHERE {{
+    {values_block("?pr ?uniprot", rename_rows)}
+    ?pr ?p ?o .
+}} ;
+DELETE {{ ?uniprot {OIO_HAS_DBXREF} ?old_xref }}
+INSERT {{ ?uniprot {OIO_HAS_DBXREF} ?new_xref }}
+WHERE {{
+    {values_block("?uniprot ?old_xref ?new_xref", xref_rows)}
+    ?uniprot {OIO_HAS_DBXREF} ?old_xref .
+}}"""
+    return update, items, skipped
+
+
 def update_triples_batch(pairs: list[tuple[str, str]]) -> BatchResult:
     """
     Renames PR nodes to their UniProtKB IRIs and rewrites the matching xref.
     Pairs with unusable values are skipped individually.
     """
     result = BatchResult()
-    update_statements = []
-    for pr_iri, xref_curie in pairs:
-        try:
-            statements = [
-                generate_rename_query(pr_iri, xref_curie),
-                generate_xref_update_query(pr_iri, xref_curie),
-            ]
-        except InvalidTermError as e:
-            logger.warning(f"Skipping {pr_iri} -> {xref_curie}: {e}")
-            result.skipped += 1
-            continue
-        update_statements.extend(statements)
-    if not update_statements:
+    update, result.statements, result.skipped = build_swap_update(pairs)
+    if update is None:
         return result
 
-    result.statements = len(update_statements)
-    result.error = post_sparql_update(" ;\n".join(update_statements))
+    result.error = post_sparql_update(update)
     if result.error is None:
-        logger.info(f"Successfully updated a batch of {result.statements // 2} updates.")
+        logger.info(f"Successfully updated a batch of {result.statements} updates.")
     return result
 
 
 def pr_uniprot_id_swapper() -> StepReport:
     report = StepReport("pr_uniprot_id_swapper")
     try:
-        first = extract_tuples(run_query(FIRST_QUERY), key_pr="mpr")
-        second = extract_tuples(run_query(SECOND_QUERY))
+        with report.phase("ubergraph"), ThreadPoolExecutor(max_workers=2) as pool:
+            first_future = pool.submit(run_query, FIRST_QUERY)
+            second_future = pool.submit(run_query, SECOND_QUERY)
+            first = extract_tuples(first_future.result(), key_pr="mpr")
+            second = extract_tuples(second_future.result())
     except QUERY_ERRORS as e:
         report.fail(f"querying Ubergraph for PR/UniProtKB pairs failed: {e}")
         return report
@@ -159,5 +205,6 @@ def pr_uniprot_id_swapper() -> StepReport:
     update_batch_size = 1000
     for batch_no, i in enumerate(range(0, len(all_tuples), update_batch_size), 1):
         batch_list = all_tuples[i : i + update_batch_size]
-        report.add_batch(batch_no, update_triples_batch(batch_list))
+        with report.phase("update"):
+            report.add_batch(batch_no, update_triples_batch(batch_list))
     return report
