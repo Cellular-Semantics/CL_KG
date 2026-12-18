@@ -167,3 +167,52 @@ def test_gene_batch_with_chain_falls_back_to_per_item_statements(sent):
     assert result.statements == 2
     assert "VALUES" not in sent[0]
     assert not gnu.has_chain(GENE_BATCH)
+
+
+PR = "http://purl.obolibrary.org/obo/PR_"
+UNI = "https://identifiers.org/uniprot/"
+XREF = "http://www.geneontology.org/formats/oboInOwl#hasDbXref"
+
+
+def _pr_fixture_graph():
+    from rdflib import Graph, Literal, URIRef
+    from rdflib.namespace import RDFS
+
+    g = Graph()
+    xref = URIRef(XREF)
+    for pr, uniprot in [("P1", "P1"), ("Q1", "P1"), ("P2", "P2"), ("P3", "P3")]:
+        node = URIRef(PR + pr)
+        g.add((node, RDFS.label, Literal(pr)))
+        g.add((node, xref, Literal("UniProtKB:" + uniprot)))
+        g.add((URIRef(EX + "cell_" + pr), URIRef(EX + "has_marker"), node))
+    g.add((URIRef(PR + "P3"), xref, Literal("UniProtKB:P33")))  # two UniProtKB xrefs
+    return g
+
+
+PR_PAIRS = [
+    (PR + "P1", "UniProtKB:P1"),
+    (PR + "Q1", "UniProtKB:P1"),  # second PR term for the same protein
+    (PR + "P2", "UniProtKB:P2"),
+    (PR + "P2", "UniProtKB:P2"),  # duplicate pair (both Ubergraph queries)
+    (PR + "P3", "UniProtKB:P3"),
+    (PR + "P3", "UniProtKB:P33"),  # same PR term, second protein
+    (PR + "P9", "UniProtKB:P9"),  # not in the store
+    (PR + "bad>iri", "UniProtKB:P0"),  # invalid: skipped
+]
+
+
+def test_pr_batch_update_matches_per_pair_queries():
+    old, new = _pr_fixture_graph(), _pr_fixture_graph()
+    for pr_iri, xref in PR_PAIRS:
+        try:
+            queries = [prs.generate_rename_query(pr_iri, xref), prs.generate_xref_update_query(pr_iri, xref)]
+        except InvalidTermError:
+            continue
+        for query in queries:
+            old.update(query)
+    update, items, skipped = prs.build_swap_update(PR_PAIRS)
+    parseUpdate(update)
+    new.update(update)
+    assert (items, skipped) == (7, 1)
+    assert len(old) == len(_pr_fixture_graph())  # sanity: renames, not copies
+    assert set(old) == set(new)
