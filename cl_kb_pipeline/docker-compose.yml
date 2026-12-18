@@ -194,8 +194,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${PWD}:${PWD}
+    # updateprod ends with CREATE INDEX, which returns before Neo4j has populated the
+    # indexes. Wait for them first: recreating obask-kb mid-population leaves indexes that
+    # need a rebuild, which Neo4j refuses in read-only mode, so the database stays offline.
+    # If the wait fails, exit non-zero and leave obask-kb running writable.
     entrypoint: >
-      sh -c 'echo "[INFO] Restarting obask-kb in read-only mode..." &&
+      sh -c 'echo "[INFO] Waiting for Neo4j indexes to come online..." &&
+        docker compose -p cl_kb_pipeline exec -T obask-kb cypher-shell -u neo4j -p neo "CALL db.awaitIndexes(3600)" &&
+        echo "[INFO] Restarting obask-kb in read-only mode..." &&
         KB_READ_ONLY=true docker compose -p cl_kb_pipeline up -d --no-deps --force-recreate obask-kb'
 
 volumes:
