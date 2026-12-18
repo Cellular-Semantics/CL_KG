@@ -41,6 +41,8 @@ jobs:
       matrix:
         include:
           # Python versions match each module's runtime (Dockerfile / schema CI job).
+          - module: anndata2rdf
+            python: "3.12"
           - module: translator_api_mapper
             python: "3.10"
           - module: cl_kb_pipeline
@@ -59,32 +61,6 @@ jobs:
           version: ${{ env.UV_VERSION }}
           python-version: ${{ matrix.python }}
           working-directory: ${{ matrix.module }}
-          enable-cache: true
-          # relative to working-directory
-          cache-dependency-glob: uv.lock
-      - name: Install (locked, incl. dev group)
-        run: uv sync --frozen
-      - name: pytest
-        run: uv run --frozen pytest -q tests
-
-  # anndata2rdf runs in its production base image (anndata2rdf/Dockerfile), so
-  # the tests see the same Python and system libraries as the pipeline does.
-  test-anndata2rdf:
-    name: test (anndata2rdf)
-    runs-on: ubuntu-latest
-    container: python:3.12-slim
-    defaults:
-      run:
-        working-directory: anndata2rdf
-    env:
-      UV_PYTHON_PREFERENCE: only-system  # use the image's Python, like the Dockerfile
-      UV_LINK_MODE: copy  # the uv cache and the checkout are on different filesystems here
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.3.0
-        with:
-          version: ${{ env.UV_VERSION }}
-          working-directory: anndata2rdf
           enable-cache: true
           # relative to working-directory
           cache-dependency-glob: uv.lock
