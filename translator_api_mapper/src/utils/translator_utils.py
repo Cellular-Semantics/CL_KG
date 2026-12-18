@@ -35,11 +35,13 @@ REQUEST_TIMEOUT = (10, 300)
 QUERY_TIMEOUT_SECONDS = 300
 
 
-def build_sparql_query(prefix: str) -> str:
+def build_sparql_query(*prefixes: str) -> str:
+    """SELECT every typed subject whose IRI starts with any of the given namespaces."""
+    condition = " || ".join(f'STRSTARTS(STR(?s), "{prefix}")' for prefix in prefixes)
     return f"""
     SELECT DISTINCT ?s
-    WHERE {{ 
-      ?s a ?o. FILTER(contains(str(?s), "{prefix}"))
+    WHERE {{
+      ?s a ?o . FILTER({condition})
     }}
     """
 
@@ -60,6 +62,20 @@ def run_query(query: str) -> list[str]:
     sparql.setQuery(query)
     results = sparql.query().convert()
     return [result["s"]["value"] for result in results["results"]["bindings"]]
+
+
+def run_prefixed_subjects(prefixes: list[str]) -> dict[str, list[str]]:
+    """Find the typed subjects of several namespaces with one store scan.
+
+    Returns the subject IRIs per namespace (namespaces must not prefix each other).
+    """
+    grouped: dict[str, list[str]] = {prefix: [] for prefix in prefixes}
+    for uri in run_query(build_sparql_query(*prefixes)):
+        for prefix in prefixes:
+            if uri.startswith(prefix):
+                grouped[prefix].append(uri)
+                break
+    return grouped
 
 
 def post_sparql_update(update: str) -> str | None:

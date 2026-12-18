@@ -9,10 +9,9 @@ from utils.translator_utils import (
     PREFIXES,
     QUERY_ERRORS,
     RO_0003000,
-    build_sparql_query,
     get_normalized_curies,
     post_sparql_update,
-    run_query,
+    run_prefixed_subjects,
     uri_to_curie,
 )
 
@@ -57,15 +56,17 @@ def uniprot_gene_mapper() -> StepReport:
     report = StepReport("uniprot_gene_mapper")
     try:
         with report.phase("query"):
-            uniprot_terms = run_query(build_sparql_query(PREFIXES["uniprot"]))
-            ensembl_terms = run_query(build_sparql_query(PREFIXES["ensembl"]))
-            ncbigene_terms = run_query(build_sparql_query(PREFIXES["ncbigene"]))
+            terms = run_prefixed_subjects(
+                [PREFIXES["uniprot"], PREFIXES["ensembl"], PREFIXES["ncbigene"]]
+            )
     except QUERY_ERRORS as e:
         report.fail(f"querying protein/gene nodes failed: {e}")
         return report
-    uniprot_curie_list = uri_to_curie(uniprot_terms)
+    uniprot_curie_list = uri_to_curie(terms[PREFIXES["uniprot"]])
     # A set: membership is checked for every gene ID of every protein.
-    known_gene_curies = set(uri_to_curie(ensembl_terms) + uri_to_curie(ncbigene_terms))
+    known_gene_curies = set(
+        uri_to_curie(terms[PREFIXES["ensembl"]]) + uri_to_curie(terms[PREFIXES["ncbigene"]])
+    )
 
     # Get mappings
     try:

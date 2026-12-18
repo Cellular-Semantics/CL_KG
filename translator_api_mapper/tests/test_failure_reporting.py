@@ -69,7 +69,7 @@ def test_query_failure_is_reported_not_raised(monkeypatch):
 
 
 def test_normalization_failure_is_reported_not_raised(monkeypatch):
-    monkeypatch.setattr(ugm, "run_query", lambda q: [])
+    monkeypatch.setattr(translator_utils, "run_query", lambda q: [])
 
     def broken(*args, **kwargs):
         raise requests.exceptions.HTTPError("503 Service Unavailable")
