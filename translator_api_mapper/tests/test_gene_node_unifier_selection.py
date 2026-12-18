@@ -48,12 +48,22 @@ def normalize(monkeypatch):
 
 
 def _apply(curie, targets):
-    """Apply the unify update to a graph holding one Ensembl gene node."""
+    """Apply the batch update to a graph holding one Ensembl gene node.
+
+    Also checks it gives the same graph as the original per-item statement.
+    """
     gene = URIRef(ENSEMBL_IRI + curie.split(":", 1)[1])
-    graph = Graph()
-    graph.add((gene, URIRef("http://www.w3.org/2000/01/rdf-schema#label"), Literal("gene")))
-    graph.update(gnu.build_gene_unify_statement(curie, targets))
-    return graph
+    graphs = []
+    for update in (
+        gnu.build_gene_unify_statement(curie, targets),
+        gnu.build_gene_unify_update({curie: targets})[0],
+    ):
+        graph = Graph()
+        graph.add((gene, URIRef("http://www.w3.org/2000/01/rdf-schema#label"), Literal("gene")))
+        graph.update(update)
+        graphs.append(graph)
+    assert set(graphs[0]) == set(graphs[1])
+    return graphs[1]
 
 
 def test_ncbigene_first_becomes_primary_and_other_ids_become_xrefs(normalize):
