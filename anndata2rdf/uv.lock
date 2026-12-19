@@ -141,7 +141,7 @@ dev = [
 requires-dist = [
     { name = "cellxgene-census" },
     { name = "pandas" },
-    { name = "pandasaurus-cxg", specifier = "==0.4.0" },
+    { name = "pandasaurus-cxg", specifier = "==0.4.1" },
     { name = "pyroaring" },
     { name = "pyyaml", specifier = "~=6.0.1" },
     { name = "rdflib" },
@@ -1464,7 +1464,7 @@ wheels = [
 
 [[package]]
 name = "pandasaurus-cxg"
-version = "0.4.0"
+version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anndata" },
@@ -1477,9 +1477,9 @@ dependencies = [
     { name = "rdflib" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d5/19/c333cf3f298420edae4d7cdadc91aab3eb30efb757004cc4e092b5ad7587/pandasaurus_cxg-0.4.0.tar.gz", hash = "sha256:34afe2efaf1be7a9c3be33b8cd7dbf91dc11293ab437c220312700176a01d1d2", size = 44155, upload-time = "2026-12-19T19:52:53.734Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dd/08/f3718191a13285b29fb93505ba96f37fd9db6721b028c6b21aed01f19e0f/pandasaurus_cxg-0.4.1.tar.gz", hash = "sha256:2c3d3441c687ef27f8db457cc4512b3feb7560e3e59ab57e2f82dc58a089bd52", size = 45003, upload-time = "2026-12-19T22:47:09.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/13/a4/926486b71b543794db6c1947ac3814b61ce25a0ad4d563cfb2622a0992ed/pandasaurus_cxg-0.4.0-py3-none-any.whl", hash = "sha256:d217f4b62dcc31217d816da4daddc3b65474d3978fa8b72d0812962c78f02720", size = 49806, upload-time = "2026-12-19T19:52:52.949Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/59/b4398588a6714acd871be7bb42609a2152f8a4454221802cba7c9114d451/pandasaurus_cxg-0.4.1-py3-none-any.whl", hash = "sha256:c74d9d9900e763e0c6f1d9254ebf245d8a1761d72e5fe01d7c58212cbc0305c4", size = 50749, upload-time = "2026-12-19T22:47:08.976Z" },
 ]
 
 [[package]]
