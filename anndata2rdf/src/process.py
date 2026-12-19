@@ -150,7 +150,7 @@ def process_dataset(job: DatasetJob) -> DatasetResult:
         )
         remove_stale_graphs(job.graph_dir, job.matrix_id, rdf_output_path + ".owl")
         return DatasetResult(job.matrix_id, "done", time.monotonic() - started)
-    except Exception as e:  # noqa: BLE001 - one failing dataset must not stop the others
+    except Exception as e:  # one failing dataset must not stop the others
         logger.exception(f"Failed to process dataset '{job.matrix_id}' ({job.dataset_url}).")
         error = f"{type(e).__name__}: {e}"[:500]
         return DatasetResult(job.matrix_id, "failed", time.monotonic() - started, error)

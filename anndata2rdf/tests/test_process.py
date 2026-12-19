@@ -3,7 +3,13 @@ import logging
 import pytest
 
 import process
-from process import DatasetJob, DatasetResult, process_dataset, remove_stale_graphs, run_jobs
+from process import (
+    DatasetJob,
+    DatasetResult,
+    process_dataset,
+    remove_stale_graphs,
+    run_jobs,
+)
 
 
 def _touch(directory, name):
