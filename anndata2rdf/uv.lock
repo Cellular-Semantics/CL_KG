@@ -130,7 +130,6 @@ dependencies = [
     { name = "pyyaml" },
     { name = "rdflib" },
     { name = "requests" },
-    { name = "tqdm" },
 ]
 
 [package.dev-dependencies]
@@ -142,12 +141,11 @@ dev = [
 requires-dist = [
     { name = "cellxgene-census" },
     { name = "pandas" },
-    { name = "pandasaurus-cxg", specifier = "==0.3.0" },
+    { name = "pandasaurus-cxg", specifier = "==0.4.0" },
     { name = "pyroaring" },
     { name = "pyyaml", specifier = "~=6.0.1" },
     { name = "rdflib" },
     { name = "requests" },
-    { name = "tqdm" },
 ]
 
 [package.metadata.requires-dev]
@@ -1466,7 +1464,7 @@ wheels = [
 
 [[package]]
 name = "pandasaurus-cxg"
-version = "0.3.0"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anndata" },
@@ -1477,10 +1475,11 @@ dependencies = [
     { name = "pandas" },
     { name = "pandasaurus" },
     { name = "rdflib" },
+    { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/11/eb/ae4af729c7d03744f0c5d1aadb1f8047f441533e258e0e48270443a82dad/pandasaurus_cxg-0.3.0.tar.gz", hash = "sha256:4c3b35d2680be205468b053d06deaabfaa539657534c1eea5d56b7f8f2c16304", size = 36950, upload-time = "2026-12-12T20:34:37.899Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d5/19/c333cf3f298420edae4d7cdadc91aab3eb30efb757004cc4e092b5ad7587/pandasaurus_cxg-0.4.0.tar.gz", hash = "sha256:34afe2efaf1be7a9c3be33b8cd7dbf91dc11293ab437c220312700176a01d1d2", size = 44155, upload-time = "2026-12-19T19:52:53.734Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6e/45/5a76c16e8e03d1dc8fe214ce0dd66afd63b730cc8c164e0b50188acdb107/pandasaurus_cxg-0.3.0-py3-none-any.whl", hash = "sha256:a1ae3d4e2ac4882147af875b0cc984b3aae7170cdb8d72393f1fece97a9b1cf8", size = 42330, upload-time = "2026-12-12T20:34:36.544Z" },
+    { url = "https://files.pythonhosted.org/packages/13/a4/926486b71b543794db6c1947ac3814b61ce25a0ad4d563cfb2622a0992ed/pandasaurus_cxg-0.4.0-py3-none-any.whl", hash = "sha256:d217f4b62dcc31217d816da4daddc3b65474d3978fa8b72d0812962c78f02720", size = 49806, upload-time = "2026-12-19T19:52:52.949Z" },
 ]
 
 [[package]]

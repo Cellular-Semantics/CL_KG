@@ -5,12 +5,7 @@ import sys
 
 from csv_parser import generate_author_cell_type_config, write_yaml_file
 from generate_rdf import generate_rdf_graph
-from pull_anndata import (
-    delete_file,
-    download_dataset_with_url,
-    get_dataset_dict,
-    get_dataset_id_from_link,
-)
+from pull_anndata import delete_file, get_dataset_dict, get_dataset_id_from_link
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +19,6 @@ PIPELINE_LOGGERS = (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
 CURATED_DATA_DIR = os.path.join(BASE_DIR, "curated_data")
-DATASET_DIR = os.path.join(BASE_DIR, "dataset")
 GRAPH_DIR = os.path.join(BASE_DIR, "graph")
 BITMAP_DIR = os.path.join(BASE_DIR, "bitmaps")
 
@@ -47,7 +41,7 @@ def configure_logging() -> None:
 def remove_stale_graphs(graph_dir: str, matrix_id: str, current_graph_path: str) -> None:
     """Delete every '<matrix_id>__*.owl' graph in graph_dir except current_graph_path.
 
-    Called only after the current graph has been written, so a failed download or
+    Called only after the current graph has been written, so a failed read or
     generation never leaves a dataset without a graph.
     """
     if not os.path.exists(current_graph_path):
@@ -84,20 +78,15 @@ def main():
         if os.path.exists(rdf_output_path + ".owl"):
             logger.info(f"RDF graph '{rdf_output_path}' already exists. Skipping process.")
         else:
-            dataset_path = download_dataset_with_url(matrix_id, dataset_url, DATASET_DIR)
-            if dataset_path is None:
-                logger.error(
-                    f"Failed to download dataset '{matrix_id}'. Skipping this dataset."
-                )
-                continue
+            # pandasaurus-cxg reads only obs, uns and the var index from the URL, over HTTP
+            # range requests, in memory: nothing is downloaded or written for the dataset.
             generate_rdf_graph(
-                dataset_path,
+                dataset_url,
                 author_cell_types,
                 rdf_output_path,
                 dataset_metadata,
                 BITMAP_DIR,
             )
-            delete_file(dataset_path)
             remove_stale_graphs(GRAPH_DIR, matrix_id, rdf_output_path + ".owl")
 
 

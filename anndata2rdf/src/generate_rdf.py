@@ -9,14 +9,25 @@ logger = logging.getLogger(__name__)
 
 
 def generate_rdf_graph(
-    anndata_file_path: str,
+    anndata_path: str,
     author_cell_type_list: list[str],
     output_rdf_path: str,
     dataset_metadata: dict | None = None,
     bitmap_output_dir: str | None = None,
 ):
-    logger.info(f"Generating RDF graph using {anndata_file_path}...")
-    aea = AnndataEnrichmentAnalyzer(anndata_file_path, author_cell_type_list)
+    """Build the RDF graph (and optionally the cluster bitmaps) of one dataset.
+
+    Args:
+        anndata_path: Local path or http(s) URL of the h5ad file. For a URL, pandasaurus-cxg
+            reads only obs, uns and the var index, over HTTP range requests, without
+            downloading the file.
+        author_cell_type_list: obs columns holding the authors' cell type annotations.
+        output_rdf_path: Output path of the graph, without the extension.
+        dataset_metadata: dataset_id and dataset_version_id of the dataset.
+        bitmap_output_dir: Directory for the cluster bitmaps; None skips them.
+    """
+    logger.info(f"Generating RDF graph using {anndata_path}...")
+    aea = AnndataEnrichmentAnalyzer(anndata_path, author_cell_type_list)
     aea.analyzer_manager.co_annotation_report()
     gg = GraphGenerator(aea, dataset_metadata=dataset_metadata)
     gg.generate_rdf_graph(merge=True)
@@ -44,4 +55,4 @@ def generate_rdf_graph(
         except Exception:
             logger.exception("Bitmap build failed; continuing with RDF graph save.")
     gg.save_rdf_graph(file_name=output_rdf_path)
-    logger.info(f"RDF graph has been generated for {anndata_file_path}...")
+    logger.info(f"RDF graph has been generated for {anndata_path}...")
