@@ -18,7 +18,7 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.13.0,source=/uv,target=/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
-RUN mkdir -p src/config src/curated_data src/dataset src/graph src/bitmaps
+RUN mkdir -p src/config src/curated_data src/graph src/bitmaps
 
 COPY src/csv_parser.py ./src
 COPY src/bitmap_builder.py ./src

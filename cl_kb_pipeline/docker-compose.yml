@@ -7,7 +7,6 @@ services:
     volumes:
       - ../anndata2rdf/src/config:/app/src/config
       - ../anndata2rdf/src/curated_data:/app/src/curated_data
-      - ../anndata2rdf/src/dataset:/app/src/dataset
       - ./config/collectdata/local_ontologies:/app/src/graph/
       - clkg_bitmap_data:/app/src/bitmaps
     command: /bin/sh -c "python src/process.py"

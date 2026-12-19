@@ -4,6 +4,5 @@
 .mplconfig
 tests
 dev_scripts
-src/dataset
 src/graph
 src/bitmaps

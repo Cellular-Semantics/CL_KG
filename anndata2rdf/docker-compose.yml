@@ -7,7 +7,6 @@ services:
     volumes:
       - ./src/config:/app/src/config
       - ./src/curated_data:/app/src/curated_data
-      - ./src/dataset:/app/src/dataset
       - obask_graph_data:/app/src/graph
       - clkg_bitmap_data:/app/src/bitmaps
 volumes:

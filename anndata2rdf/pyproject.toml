@@ -4,14 +4,13 @@ version = "0.1.0"
 description = "Builds RDF graphs and cluster bitmaps from curated CxG AnnData datasets"
 requires-python = ">=3.12,<3.13"  # matches the Dockerfile base image
 dependencies = [
-    "pandasaurus-cxg==0.3.0",
+    "pandasaurus-cxg==0.4.0",
     "cellxgene-census",
     "pandas",
     "pyroaring",
     "PyYAML~=6.0.1",
     "rdflib",     # imported directly by bitmap_builder
-    "requests",   # imported directly by csv_parser / pull_anndata
-    "tqdm",
+    "requests",   # imported directly by csv_parser
 ]
 
 [dependency-groups]
