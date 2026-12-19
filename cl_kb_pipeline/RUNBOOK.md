@@ -39,7 +39,12 @@ docker volume rm cl_kb_pipeline_obask_data cl_kb_pipeline_obask_neo4j_data \
                  cl_kb_pipeline_solr_data cl_kb_pipeline_triplestore_data
 ```
 
-- Keep `cl_kb_pipeline_clkg_bitmap_data` and `config/collectdata/local_ontologies/`: they hold the anndata2rdf output (bitmaps and one OWL file per dataset). anndata2rdf skips every dataset whose graph already exists, so keeping them saves hours.
+- Keep `cl_kb_pipeline_clkg_bitmap_data` and `config/collectdata/local_ontologies/`: they hold the anndata2rdf output (bitmaps and one OWL file per dataset). anndata2rdf skips every dataset whose graph already exists, so keeping them saves time.
+- anndata2rdf reads each dataset's `obs` and `uns` straight from its CELLxGENE URL, over HTTP range requests (pandasaurus-cxg ≥ 0.4.0). Nothing is downloaded or written to disk for a dataset.
+- It builds `ANNDATA2RDF_WORKERS` datasets at a time, each in its own process (default 4; `1` builds them one by one).
+  - **Timing:** rebuilding all 186 datasets from scratch on vm115 took 1 h 35 min with 4 workers (2026-12-19), against about 4 h 45 min one at a time. 185 datasets finished in the first 40 min. The rest was one dataset with many clusters, whose bitmaps take about an hour (CL_KG #150).
+  - **Memory:** peak memory with 4 workers was about 9 GB.
+- **Failed datasets:** a dataset that fails is logged and keeps its previous graph and bitmaps, and the run still completes, so the rest of the pipeline goes on. Look for `failed` in the run's final `Finished … datasets` line, and for the `Dataset … failed:` lines above it. Every log line names its dataset.
 - Builds made before the read-only step used compose (2026-12) left a read-only Neo4j container that `docker compose down` does not remove, so `docker volume rm` reports the Neo4j volume "in use". Remove that container with `docker rm -f cl_kb_pipeline-obask-kb-1` once; from then on `docker compose down` removes it.
 - **Never use `docker compose down -v`**: it deletes all volumes, including the bitmaps.
 - Other projects on the same server have their own containers (`solr`, `obask-kb`, `triplestore` …). Only touch the ones whose names start with `cl_kb_pipeline-`.
