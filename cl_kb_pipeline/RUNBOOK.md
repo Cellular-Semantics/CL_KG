@@ -17,7 +17,7 @@ services: triplestore (8081), bitmap-query-service (8010), graph-query-service (
           obask-kb / Neo4j (7475 HTTP, 7688 Bolt), solr (8994), ontology-search (8008)
 ```
 
-Timings of a clean run on vm115 (2026-12-18, release 1.4.2), about 1 h 30 min in all: anndata2rdf ~2–5 min when (nearly) all graphs already exist, collectdata ~5 min, updatetriplestore ~2 min, mapper ~30 s, dumps ~31 min (~3 h before pipeline-dumps 1.1.1, when neo4j2owl alone took ~2 h 40 min), updateprod ~4 min, updatesolr ~3 min.
+Timings of a clean run on vm115 (2026-12-20, release 1.4.4), with every anndata2rdf graph and bitmap rebuilt from scratch: about 1 h in all. anndata2rdf ~16 min (a few minutes when all graphs already exist), collectdata ~5 min, updatetriplestore ~2 min, mapper ~35 s, dumps ~31 min (~3 h before pipeline-dumps 1.1.1, when neo4j2owl alone took ~2 h 40 min), updateprod ~4 min, updatesolr ~3 min (alongside updateprod).
 
 ## Before a run
 
@@ -39,11 +39,17 @@ docker volume rm cl_kb_pipeline_obask_data cl_kb_pipeline_obask_neo4j_data \
                  cl_kb_pipeline_solr_data cl_kb_pipeline_triplestore_data
 ```
 
-- Keep `cl_kb_pipeline_clkg_bitmap_data` and `config/collectdata/local_ontologies/`: they hold the anndata2rdf output (bitmaps and one OWL file per dataset). anndata2rdf skips every dataset whose graph already exists, so keeping them saves time.
+- Keep `cl_kb_pipeline_clkg_bitmap_data` and `config/collectdata/local_ontologies/`: they hold the anndata2rdf output (bitmaps and one OWL file per dataset). anndata2rdf skips every dataset whose graph already exists, so keeping them saves about 15 min.
+- To rebuild the anndata2rdf output as well, also remove the bitmaps volume and the graphs. The graphs are owned by root (the container writes them), so delete them from a container:
+  ```sh
+  docker volume rm cl_kb_pipeline_clkg_bitmap_data
+  docker run --rm -v "$PWD/config/collectdata/local_ontologies:/g" --entrypoint sh \
+    ghcr.io/cellular-semantics/cl_kg/anndata2rdf:latest -c 'rm -f /g/*.owl'
+  ```
 - anndata2rdf reads each dataset's `obs` and `uns` straight from its CELLxGENE URL, over HTTP range requests (pandasaurus-cxg ≥ 0.4.0). Nothing is downloaded or written to disk for a dataset.
 - It builds `ANNDATA2RDF_WORKERS` datasets at a time, each in its own process (default 4; `1` builds them one by one).
-  - **Timing:** rebuilding all 186 datasets from scratch on vm115 took 1 h 35 min with 4 workers (2026-12-19), against about 4 h 45 min one at a time. 185 datasets finished in the first 40 min. The rest was one dataset with many clusters, whose bitmaps take about an hour (CL_KG #150).
-  - **Memory:** peak memory with 4 workers was about 9 GB.
+  - **Timing:** rebuilding all 186 datasets from scratch on vm115 takes about 16 min with 4 workers (release 1.4.4, 2026-12-20). Before release 1.4.4 it took 1 h 35 min with 4 workers, most of it one dataset's bitmaps (CL_KG #150), and about 4 h 45 min one at a time with full downloads.
+  - **Memory:** peak memory with 4 workers was about 15 GB, while the largest datasets were read at the same time; the median was under 6 GB.
 - **Failed datasets:** a dataset that fails is logged and keeps its previous graph and bitmaps, and the run still completes, so the rest of the pipeline goes on. Look for `failed` in the run's final `Finished … datasets` line, and for the `Dataset … failed:` lines above it. Every log line names its dataset.
 - Builds made before the read-only step used compose (2026-12) left a read-only Neo4j container that `docker compose down` does not remove, so `docker volume rm` reports the Neo4j volume "in use". Remove that container with `docker rm -f cl_kb_pipeline-obask-kb-1` once; from then on `docker compose down` removes it.
 - **Never use `docker compose down -v`**: it deletes all volumes, including the bitmaps.
@@ -92,7 +98,7 @@ The run is finished when `obask-make-kb-readonly` shows `Exited (0)`. Close the 
    ```sh
    docker compose logs obask-updateprod 2>&1 | grep -E "ERROR|transaction\(s\) failed"
    ```
-   Known: `relationship_depiction.csv` fails until OBASKTools/pipeline-dumps#17 is fixed.
+   The clean run of 2026-12-20 had none. (`relationship_depiction.csv` used to fail here; fixed by OBASKTools/pipeline-dumps#17.)
 3. **Solr** has documents:
    ```sh
    curl -s "localhost:8994/solr/ontology/select?q=*:*&rows=0" | grep -o '"numFound":[0-9]*'
@@ -102,7 +108,7 @@ The run is finished when `obask-make-kb-readonly` shows `Exited (0)`. Close the 
    curl -s -u neo4j:neo -H "Content-Type: application/json" localhost:7475/db/neo4j/tx/commit \
      -d '{"statements":[{"statement":"MATCH (n) RETURN count(n)"},{"statement":"MATCH ()-[r]->() RETURN count(r)"}]}'
    ```
-   Compare with the previous build. Reference (clean run, 2026-12-18, release 1.4.2): ~281k nodes, ~1.36M relationships, Solr ~281k documents.
+   Compare with the previous build. Reference (clean run from scratch, 2026-12-20, release 1.4.4): 281,227 nodes, 1,355,823 relationships, Solr 280,612 documents; 186 dataset graphs and 13,147 bitmaps.
 
    Builds before release 1.4.1 had ~1.41M relationships. The difference is on protein and gene nodes:
    - Genes and proteins are no longer also typed as individuals (CL_KG #92), which removed ~37k `INSTANCEOF` edges.
