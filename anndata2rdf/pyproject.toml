@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Builds RDF graphs and cluster bitmaps from curated CxG AnnData datasets"
 requires-python = ">=3.12,<3.13"  # matches the Dockerfile base image
 dependencies = [
-    "pandasaurus-cxg==0.4.1",
+    "pandasaurus-cxg==1.0.0",
     "cellxgene-census",
     "pandas",
     "pyroaring",
