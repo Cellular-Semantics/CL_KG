@@ -184,3 +184,6 @@ anndata2rdf/dev_scripts/
 
 # Written by cl_kb_pipeline/src/validate_neo2owl_config.py on validation failure
 validation.report
+
+# cxg_ingest_candidates obs cache
+.cache/cxg_obs/
