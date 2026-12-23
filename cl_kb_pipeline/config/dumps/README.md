@@ -23,6 +23,12 @@ WHERE {
 
 dumps/config.env has
 
-DUMPS_SOLR="all deprecation has_image"
+DUMPS_SOLR="all deprecation_label has_image"
 
-=> `has_image` and `deprecation` (obsolete) semantics tags loaded along with complete dump of triplestore content (all) to SOLR
+=> `has_image` and `Deprecated` (from `construct_deprecation_label.sparql`) semantics tags loaded along with complete dump of triplestore content (all) to SOLR
+
+Each name in a DUMPS variable is the `{name}` part of a `construct_{name}.sparql` file, not the tag it adds.
+
+### Making nodes for IRIs that are not declared entities
+
+neo4j2owl makes Neo4j nodes only for declared entities. A `nodeLabel` tag on an IRI that is only ever the object of an annotation does not create a node, and edges to that IRI are silently skipped by updateprod. To give such IRIs nodes, declare them in the CONSTRUCT as well, as `construct_Image.sparql` does for `foaf:depiction` targets (`owl:NamedIndividual`, `rdfs:label` and the `nodeLabel` tag).

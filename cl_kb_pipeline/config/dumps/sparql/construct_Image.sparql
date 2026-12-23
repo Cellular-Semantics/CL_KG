@@ -1,0 +1,19 @@
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+
+# Declare every IRI-valued foaf:depiction target (e.g. CL's
+# http://purl.obolibrary.org/obo/cl/images/*.png) as an individual tagged Image.
+# Without a declaration neo4j2owl makes no node for the image, so updateprod
+# silently skips every row of relationship_depiction.csv (CL_KG #136).
+# Literal-valued depictions (UBERON/HRA URLs typed xsd:anyURI or xsd:string)
+# stay node properties and are not matched here.
+CONSTRUCT {
+  ?img a owl:NamedIndividual ;
+       rdfs:label ?label ;
+       <http://n2o.neo/property/nodeLabel> "Image" .
+}
+WHERE {
+  { SELECT DISTINCT ?img WHERE { ?s foaf:depiction ?img . FILTER(isIRI(?img)) } }
+  BIND(REPLACE(STR(?img), "^.*/", "") AS ?label)   # file name as label
+}

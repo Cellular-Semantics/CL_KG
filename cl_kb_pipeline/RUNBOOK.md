@@ -108,13 +108,18 @@ The run is finished when `obask-make-kb-readonly` shows `Exited (0)`. Close the 
    curl -s -u neo4j:neo -H "Content-Type: application/json" localhost:7475/db/neo4j/tx/commit \
      -d '{"statements":[{"statement":"MATCH (n) RETURN count(n)"},{"statement":"MATCH ()-[r]->() RETURN count(r)"}]}'
    ```
-   Compare with the previous build. Reference (clean run from scratch, 2026-12-20, release 1.4.4): 281,227 nodes, 1,355,823 relationships, Solr 280,612 documents; 186 dataset graphs and 13,147 bitmaps.
+   Compare with the previous build. Reference (clean run from scratch, 2026-12-20, release 1.4.4): 281,227 nodes, 1,355,823 relationships (+8 `Image` nodes and +35 `depiction` edges since CL_KG #136), Solr 280,612 documents; 186 dataset graphs and 13,147 bitmaps.
 
    Builds before release 1.4.1 had ~1.41M relationships. The difference is on protein and gene nodes:
    - Genes and proteins are no longer also typed as individuals (CL_KG #92), which removed ~37k `INSTANCEOF` edges.
    - Each protein now has one `SUBCLASSOF` edge (to `Homo sapiens protein` or `Mus musculus protein`). Older builds had two to `protein`, left over from runs that did not start clean.
 
    Protein nodes (~30k) and gene→protein `produces` edges (~11k) are unchanged.
+5. **Depiction edges** (CL figures, `(:Cell)-[:depiction]->(:Image)`) loaded. Without `construct_Image.sparql` in `DUMPS_PDB` every row of `relationship_depiction.csv` is skipped silently (CL_KG #136):
+   ```sh
+   docker compose exec -T obask-kb cypher-shell -u neo4j -p neo "MATCH (:Image)<-[r:depiction]-() RETURN count(DISTINCT startNode(r)) AS terms, count(r) AS edges"
+   ```
+   Expect one edge per distinct (term, image) pair in `relationship_depiction.csv`; a pair listed twice is merged into one edge. Test run of 2026-12-23: 8 images, 24 terms, 35 edges (the CSV has 36 records).
 
 ## Re-running a single step
 
