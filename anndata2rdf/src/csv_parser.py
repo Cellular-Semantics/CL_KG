@@ -130,8 +130,8 @@ def write_yaml_file(yaml_data, file_path):
         logger.info(f"{file_path} written")
 
 
-def generate_author_cell_type_config(curated_data_dir: str):
-    all_yaml_data = []
+def read_curated_sheets(curated_data_dir: str):
+    """Yield (file_name, DataFrame) for every CSV/Excel sheet in the curated data dir."""
     for file_name in os.listdir(curated_data_dir):
         file_path = os.path.join(curated_data_dir, file_name)
 
@@ -142,7 +142,12 @@ def generate_author_cell_type_config(curated_data_dir: str):
         else:
             logger.info(f"Skipping file '{file_name}' with unsupported format.")
             continue
+        yield file_name, df
 
+
+def generate_author_cell_type_config(curated_data_dir: str):
+    all_yaml_data = []
+    for _, df in read_curated_sheets(curated_data_dir):
         yaml_data = generate_yaml_data(df)
         all_yaml_data.extend(yaml_data)
     return all_yaml_data
